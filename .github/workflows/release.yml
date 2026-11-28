@@ -1,0 +1,172 @@
+name: Release Android
+
+on:
+  push:
+    branches:
+      - main
+      - 'feat/**'
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.1
+  LAYCALL_API_BASE_URL: ${{ vars.LAYCALL_API_BASE_URL || 'https://interview.nevatal.id' }}
+
+jobs:
+  build:
+    name: Analyze, test & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Verify formatting
+        working-directory: mobile
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        working-directory: mobile
+        run: flutter analyze
+
+      - name: Unit and widget tests
+        working-directory: mobile
+        run: flutter test --reporter expanded
+
+      - name: Configure release signing
+        working-directory: mobile/android
+        run: |
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-key.jks
+            cat > key.properties <<PROPERTIES
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=release-key.jks
+          PROPERTIES
+            echo "Release keystore configured from repository secrets."
+          else
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              echo "::error::Tagged releases require ANDROID_KEYSTORE_BASE64 and signing secrets."
+              exit 1
+            fi
+            echo "::warning::No release signing secrets configured; using the debug key for this validation build."
+          fi
+
+      - name: Build release APK and AAB
+        working-directory: mobile
+        shell: bash
+        run: |
+          VERSION_ARGS=()
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION_ARGS=(--build-name="${GITHUB_REF_NAME#v}" --build-number="$GITHUB_RUN_NUMBER")
+          fi
+          flutter build apk --release \
+            --dart-define=LAYCALL_API_BASE_URL="$LAYCALL_API_BASE_URL" \
+            "${VERSION_ARGS[@]}"
+          flutter build appbundle --release \
+            --dart-define=LAYCALL_API_BASE_URL="$LAYCALL_API_BASE_URL" \
+            "${VERSION_ARGS[@]}"
+          mkdir -p build/release-artifacts
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "build/release-artifacts/laycall-interviewer-${GITHUB_RUN_NUMBER}.apk"
+          cp build/app/outputs/bundle/release/app-release.aab \
+            "build/release-artifacts/laycall-interviewer-${GITHUB_RUN_NUMBER}.aab"
+          sha256sum build/release-artifacts/* > build/release-artifacts/SHA256SUMS.txt
+          ls -lh build/release-artifacts
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: laycall-interviewer-android-${{ github.run_number }}
+          path: mobile/build/release-artifacts/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build summary
+        run: |
+          {
+            echo "### Laycall Interviewer Android"
+            echo ""
+            echo "- API: \`$LAYCALL_API_BASE_URL\`"
+            echo "- Flutter: \`$FLUTTER_VERSION\`"
+            if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
+              echo "- Signing: release keystore"
+            else
+              echo "- Signing: debug key (validation build)"
+            fi
+            echo "- Artifacts: APK + AAB"
+            echo ""
+            echo '```'
+            cat mobile/build/release-artifacts/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish tagged release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: laycall-interviewer-android-*
+          path: dist
+          merge-multiple: true
+
+      - name: Validate artifacts
+        run: |
+          test -n "$(find dist -name '*.apk' -print -quit)"
+          test -n "$(find dist -name '*.aab' -print -quit)"
+          ls -lh dist
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber --repo "$REPO"
+          else
+            gh release create "$TAG" dist/* \
+              --repo "$REPO" \
+              --title "Laycall Interviewer $TAG" \
+              --generate-notes
+          fi

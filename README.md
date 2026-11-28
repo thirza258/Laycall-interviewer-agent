@@ -14,6 +14,26 @@ Open **Courses & guides** in the app sidebar or visit `/app/#/courses`. Search t
 
 Learning progress, bookmarks and notes are stored in this browser under `laycall.learning.v1`; they do not sync between devices and clearing browser storage removes them. Practice answers in the course library are self-guided and are not sent for AI scoring. The mock interview list remains in memory and resets on reload.
 
+## Android app (Flutter)
+
+A native Flutter Android client lives in [`mobile/`](mobile/README.md). It talks
+to the same FastAPI API and does not duplicate the AI agents, database or object
+storage. It includes mock interviews with résumé upload, HR interviewer
+practice, the bundled 30-course learning academy, local drafts/session recovery
+and a Material 3 UI.
+
+```bash
+cd mobile
+flutter pub get
+flutter test
+flutter build apk --release
+```
+
+The `Release Android` GitHub Actions workflow builds the release APK and AAB on
+pushes, pull requests and version tags, and publishes tagged releases. See the
+[mobile README](mobile/README.md) for API mapping, environment configuration,
+signing secrets and known backend constraints.
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -23,6 +43,7 @@ Learning progress, bookmarks and notes are stored in this browser under `laycall
 | Database | PostgreSQL 16 |
 | Storage | MinIO (S3-compatible) |
 | LLM | OpenRouter (OpenAI-compatible SDK) |
+| Mobile | Flutter 3.50, Dart 3.14, Material 3 |
 | Migrations | Alembic |
 
 ## Quick Start (Docker)
