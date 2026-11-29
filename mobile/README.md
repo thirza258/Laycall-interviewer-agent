@@ -114,15 +114,22 @@ flutter build appbundle --release \
 
 ## Release workflow
 
-`.github/workflows/release.yml` runs on pushes to `main` / `feat/**`, pull
-requests to `main`, and version tags (`v*`). It:
+`.github/workflows/release.yml` is tag-driven. Pushing a semantic version tag
+such as `v1.0.0` builds that exact commit; branch pushes and pull requests do
+not start a release build. It:
 
-1. installs Flutter 3.50.1 and Java 17,
-2. checks formatting, runs `flutter analyze` and `flutter test`,
-3. optionally configures release signing from repository secrets,
-4. builds a release APK and AAB,
-5. uploads both artifacts (30-day retention) and a SHA-256 checksum file,
-6. for tags, creates or updates the matching GitHub Release with the APK/AAB.
+1. validates the tag version (`vMAJOR.MINOR.PATCH`),
+2. installs Flutter 3.50.1 and Java 17,
+3. checks formatting, runs `flutter analyze` and `flutter test`,
+4. configures release signing from repository secrets when all are present,
+5. builds an APK and AAB with the version name taken from the Git tag,
+6. uploads both artifacts (30-day retention) and a SHA-256 checksum file,
+7. publishes or updates the GitHub Release only when the build is release-signed.
+
+```bash
+git tag -a v1.0.0 -m "Laycall Interviewer 1.0.0"
+git push origin v1.0.0
+```
 
 Use the repository variable `LAYCALL_API_BASE_URL` to override the endpoint for
 CI builds; the default is production.
@@ -138,10 +145,11 @@ Add these repository secrets. The keystore must be base64 encoded.
 | `ANDROID_KEY_ALIAS` | Release key alias |
 | `ANDROID_KEY_PASSWORD` | Key password |
 
-Without them, branch/PR builds are signed with the debug key and are **not**
-Play-Store releasable. A tagged build deliberately fails unless all signing
-secrets are present. Signing files are written only inside the CI workspace and
-are git-ignored; no keystore or password is committed.
+Without them, the tag build still runs and uploads debug-signed APK/AAB
+artifacts, but the GitHub Release job is skipped because the artifacts are not
+Play-Store releasable. Add all four secrets and re-run the tag workflow to create
+the signed GitHub Release. Signing files are written only inside the CI
+workspace and are git-ignored; no keystore or password is committed.
 
 ## Reliability and privacy behaviour
 

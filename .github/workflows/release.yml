@@ -2,22 +2,15 @@ name: Release Android
 
 on:
   push:
-    branches:
-      - main
-      - 'feat/**'
     tags:
       - 'v*'
-  pull_request:
-    branches:
-      - main
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-android-${{ github.ref }}
-  cancel-in-progress: true
+  group: release-android-${{ github.ref_name }}
+  cancel-in-progress: false
 
 env:
   FLUTTER_VERSION: 3.50.1
@@ -25,9 +18,12 @@ env:
 
 jobs:
   build:
-    name: Analyze, test & build
+    name: Analyze, test & build tag
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    outputs:
+      signing_mode: ${{ steps.signing.outputs.mode }}
+      version: ${{ steps.version.outputs.version }}
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -36,6 +32,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Determine version from Git tag
+        id: version
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tags must look like v1.2.3 or v1.2.3-rc.1."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building Laycall Interviewer $VERSION from tag $GITHUB_REF_NAME."
 
       - name: Set up Java
         uses: actions/setup-java@v6
@@ -67,66 +75,87 @@ jobs:
         run: flutter test --reporter expanded
 
       - name: Configure release signing
+        id: signing
         working-directory: mobile/android
+        shell: bash
         run: |
-          if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-key.jks
-            cat > key.properties <<PROPERTIES
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyPassword=$ANDROID_KEY_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          storeFile=release-key.jks
-          PROPERTIES
-            echo "Release keystore configured from repository secrets."
-          else
-            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-              echo "::error::Tagged releases require ANDROID_KEYSTORE_BASE64 and signing secrets."
-              exit 1
+          signing_values=(
+            "$ANDROID_KEYSTORE_BASE64"
+            "$ANDROID_KEYSTORE_PASSWORD"
+            "$ANDROID_KEY_ALIAS"
+            "$ANDROID_KEY_PASSWORD"
+          )
+          configured=0
+          for value in "${signing_values[@]}"; do
+            if [[ -n "$value" ]]; then
+              configured=$((configured + 1))
             fi
-            echo "::warning::No release signing secrets configured; using the debug key for this validation build."
+          done
+          if [[ "$configured" -eq 4 ]]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-key.jks
+            {
+              printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
+              printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+              printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+              printf 'storeFile=release-key.jks\n'
+            } > key.properties
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "Release keystore configured from repository secrets."
+          elif [[ "$configured" -gt 0 ]]; then
+            echo "::error::Set all four signing secrets or none of them."
+            exit 1
+          else
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing secrets are not configured. The tag build will be debug-signed and no GitHub Release will be published."
           fi
 
       - name: Build release APK and AAB
         working-directory: mobile
         shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION_ARGS=()
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            VERSION_ARGS=(--build-name="${GITHUB_REF_NAME#v}" --build-number="$GITHUB_RUN_NUMBER")
-          fi
           flutter build apk --release \
-            --dart-define=LAYCALL_API_BASE_URL="$LAYCALL_API_BASE_URL" \
-            "${VERSION_ARGS[@]}"
+            --build-name="$APP_VERSION" \
+            --build-number="$GITHUB_RUN_NUMBER" \
+            --dart-define=LAYCALL_API_BASE_URL="$LAYCALL_API_BASE_URL"
           flutter build appbundle --release \
-            --dart-define=LAYCALL_API_BASE_URL="$LAYCALL_API_BASE_URL" \
-            "${VERSION_ARGS[@]}"
+            --build-name="$APP_VERSION" \
+            --build-number="$GITHUB_RUN_NUMBER" \
+            --dart-define=LAYCALL_API_BASE_URL="$LAYCALL_API_BASE_URL"
           mkdir -p build/release-artifacts
           cp build/app/outputs/flutter-apk/app-release.apk \
-            "build/release-artifacts/laycall-interviewer-${GITHUB_RUN_NUMBER}.apk"
+            "build/release-artifacts/laycall-interviewer-${APP_VERSION}.apk"
           cp build/app/outputs/bundle/release/app-release.aab \
-            "build/release-artifacts/laycall-interviewer-${GITHUB_RUN_NUMBER}.aab"
+            "build/release-artifacts/laycall-interviewer-${APP_VERSION}.aab"
           sha256sum build/release-artifacts/* > build/release-artifacts/SHA256SUMS.txt
           ls -lh build/release-artifacts
 
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: laycall-interviewer-android-${{ github.run_number }}
+          name: laycall-interviewer-v${{ steps.version.outputs.version }}
           path: mobile/build/release-artifacts/*
           if-no-files-found: error
           retention-days: 30
 
       - name: Build summary
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
         run: |
           {
-            echo "### Laycall Interviewer Android"
+            echo "### Laycall Interviewer v$APP_VERSION"
             echo ""
+            echo "- Git tag: \`$GITHUB_REF_NAME\`"
             echo "- API: \`$LAYCALL_API_BASE_URL\`"
             echo "- Flutter: \`$FLUTTER_VERSION\`"
-            if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
+            if [[ "$SIGNING_MODE" == "release" ]]; then
               echo "- Signing: release keystore"
+              echo "- GitHub Release: will be published"
             else
               echo "- Signing: debug key (validation build)"
+              echo "- GitHub Release: skipped until signing secrets are configured"
             fi
             echo "- Artifacts: APK + AAB"
             echo ""
@@ -136,8 +165,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   publish:
-    name: Publish tagged release
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Publish signed GitHub release
+    if: needs.build.outputs.signing_mode == 'release'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -146,9 +175,8 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
-          pattern: laycall-interviewer-android-*
+          name: laycall-interviewer-v${{ needs.build.outputs.version }}
           path: dist
-          merge-multiple: true
 
       - name: Validate artifacts
         run: |

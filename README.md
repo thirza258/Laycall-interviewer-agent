@@ -29,10 +29,10 @@ flutter test
 flutter build apk --release
 ```
 
-The `Release Android` GitHub Actions workflow builds the release APK and AAB on
-pushes, pull requests and version tags, and publishes tagged releases. See the
-[mobile README](mobile/README.md) for API mapping, environment configuration,
-signing secrets and known backend constraints.
+The `Release Android` GitHub Actions workflow is triggered by version tags and
+builds the APK/AAB for that exact commit. See the [mobile README](mobile/README.md)
+for API mapping, environment configuration, signing secrets and known backend
+constraints.
 
 ## Tech Stack
 
