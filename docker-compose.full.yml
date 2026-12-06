@@ -52,20 +52,6 @@ services:
       retries: 5
     restart: unless-stopped
 
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin};
-      mc mb --ignore-existing local/${MINIO_BUCKET:-interview};
-      mc anonymous set none local/${MINIO_BUCKET:-interview};
-      echo 'MinIO bucket ready (private)';
-      "
-    restart: "no"
-
   backend:
     build:
       context: ./backend
@@ -94,8 +80,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
       interval: 15s
