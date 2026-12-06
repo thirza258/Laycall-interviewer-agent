@@ -124,29 +124,6 @@ class OrganizationService:
 
     async def invite(self, *, organization: Organization, email: str, role: str,
                      invited_by: str) -> OrganizationInvitation:
-        from app.db.models.billing import SubscriptionPlan
-
-        plan = (await self.db.execute(
-            select(SubscriptionPlan).where(SubscriptionPlan.slug == organization.plan_slug)
-        )).scalar_one_or_none()
-        if plan is not None:
-            seats = int((plan.quotas or {}).get("seats", 0))
-            active_members = (await self.db.execute(
-                select(func.count(OrganizationMember.id)).where(
-                    OrganizationMember.organization_id == organization.id,
-                    OrganizationMember.status == "active",
-                )
-            )).scalar_one()
-            pending = (await self.db.execute(
-                select(func.count(OrganizationInvitation.id)).where(
-                    OrganizationInvitation.organization_id == organization.id,
-                    OrganizationInvitation.accepted_at.is_(None),
-                )
-            )).scalar_one()
-            if seats <= 0 or active_members + pending >= seats:
-                raise ConflictError(
-                    f"This {plan.name} plan has {seats} seat(s). Remove a member or upgrade the plan."
-                )
         email = email.strip().casefold()
         existing_user = (await self.db.execute(
             select(User).where(User.email == email)

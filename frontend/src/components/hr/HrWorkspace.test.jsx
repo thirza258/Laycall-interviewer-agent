@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../App';
 import * as api from '../../api';
 import { readRecentSessions } from './hrStorage';
@@ -16,6 +16,12 @@ const FEEDBACK = {
   suggested_questions: ['How did you measure the result?'],
 };
 let stored;
+
+beforeAll(async () => {
+  // Warm the lazy platform route once so the first test does not race Vite's
+  // module transform in slower CI workers.
+  await import('./HrWorkspace');
+});
 
 function navigate(path) {
   act(() => {
@@ -65,7 +71,7 @@ async function ask(text = 'Tell me about a Python project.') {
 describe('HR interviewer practice', () => {
   it('creates a candidate from specified skills without a resume, then interviews and reviews', async () => {
     render(<App />);
-    await screen.findByRole('heading', { name: 'Take the interviewer’s seat.' });
+    await screen.findByRole('heading', { name: 'Take the interviewer’s seat.' }, { timeout: 5000 });
     expect(screen.getByRole('button', { name: 'Start HR interview' }).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Target role'), { target: { value: 'Backend engineer' } });
     fireEvent.change(screen.getByLabelText('Experience level'), { target: { value: 'senior' } });
@@ -182,7 +188,7 @@ describe('HR interviewer practice', () => {
 
   it('supports editable presets and rejects too many specified skills', async () => {
     render(<App />);
-    await screen.findByRole('heading', { name: 'Take the interviewer’s seat.' });
+    await screen.findByRole('heading', { name: 'Take the interviewer’s seat.' }, { timeout: 5000 });
     fireEvent.click(screen.getByRole('button', { name: 'Software engineer' }));
     expect(screen.getByLabelText('Target role').value).toBe('Software engineer');
     fireEvent.click(screen.getByRole('button', { name: 'Remove React' }));

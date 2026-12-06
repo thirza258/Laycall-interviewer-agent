@@ -41,7 +41,6 @@ from app.schemas.interview_result import InterviewResultsResponse
 from app.schemas.question import QuestionResponse
 from app.services.interview_finalization import InterviewFinalizationService
 from app.services.interview_lifecycle import transition_interview
-from app.domains.billing.service import SubscriptionService
 from app.services.interview_orchestration import InterviewOrchestrationService
 
 router = APIRouter(prefix="/api/v1/interviews", tags=["interviews"])
@@ -134,10 +133,6 @@ async def create_interview(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_verified_user),
 ) -> InterviewResponse:
-    subscriptions = SubscriptionService(db)
-    await subscriptions.check_feature(user.id, "interviews")
-    await subscriptions.check_quota(user.id, "interviews_per_month")
-
     resume: Resume | None = None
     if payload.resume_id is not None:
         resume = await get_resume_for_user(db, payload.resume_id, user, request=request)

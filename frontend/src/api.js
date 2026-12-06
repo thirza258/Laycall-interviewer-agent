@@ -129,16 +129,6 @@ export function confirmPasswordReset(token, newPassword) {
   }, { retry: false });
 }
 
-export function resendVerification() {
-  return request('/auth/resend-verification', { method: 'POST' }, { retry: false });
-}
-
-export function verifyEmail(token) {
-  return request('/auth/verify-email', {
-    method: 'POST', body: JSON.stringify({ token }),
-  }, { retry: false });
-}
-
 export function getMe() {
   return request('/users/me');
 }
@@ -280,7 +270,7 @@ export function associateResume(resumeId, interviewId) {
 }
 
 // ---------------------------------------------------------------------
-// Coaching / performance / notifications / plans
+// Coaching / performance / notifications
 // ---------------------------------------------------------------------
 export function createCoachingPlan(payload) {
   return request('/coaching/plans', { method: 'POST', body: JSON.stringify(payload) });
@@ -331,21 +321,6 @@ export function registerDeviceToken(token, platform = 'web') {
   return request('/users/me/device-tokens', {
     method: 'POST', body: JSON.stringify({ token, platform }),
   });
-}
-
-export function listPlans() {
-  return fetch(`${API_BASE}/plans`).then(async (res) => {
-    if (!res.ok) throw await readError(res);
-    return res.json();
-  });
-}
-
-export function getSubscription() {
-  return request('/subscriptions/me');
-}
-
-export function getUsage() {
-  return request('/usage');
 }
 
 // ---------------------------------------------------------------------
@@ -536,6 +511,20 @@ export function getAiSettings() {
 
 export function updateAiPreferences(payload) {
   return request('/ai/preferences', { method: 'PATCH', body: JSON.stringify(payload) });
+}
+
+export function getOpenRouterKey() {
+  return request('/ai/openrouter-key');
+}
+
+export function saveOpenRouterKey(apiKey) {
+  return request('/ai/openrouter-key', {
+    method: 'PUT', body: JSON.stringify({ api_key: apiKey }),
+  });
+}
+
+export function deleteOpenRouterKey() {
+  return request('/ai/openrouter-key', { method: 'DELETE' });
 }
 
 export function getAdminAiOperations(days = 7) {

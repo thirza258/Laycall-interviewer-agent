@@ -15,7 +15,7 @@ const LegalView = lazy(() => import('./components/LegalView'));
 
 const PLATFORM_SECTIONS = new Set([
   'dashboard', 'history', 'resumes', 'coaching', 'performance', 'coding', 'design',
-  'voice', 'career', 'assessments', 'organizations', 'plans', 'notifications',
+  'voice', 'career', 'assessments', 'organizations', 'notifications',
   'settings', 'admin',
 ]);
 
@@ -31,12 +31,11 @@ function AppRoot() {
   const { user, loading } = useAuth();
   const route = useAppRoute();
   const isLegal = route.section === 'privacy' || route.section === 'terms';
-  const isAuthRoute = ['reset-password', 'verify-email'].includes(route.section)
-    || route.section === 'auth';
+  const isAuthRoute = route.section === 'reset-password' || route.section === 'auth';
   const isPublicLearning = ['courses', 'questions'].includes(route.section);
 
   if (loading) {
-    return <div className="flex min-h-dvh items-center justify-center bg-[#0b0b18]"><Spinner label="Preparing your workspace…" /></div>;
+    return <div className="flex min-h-dvh items-center justify-center bg-[#111111]"><Spinner label="Preparing your workspace…" /></div>;
   }
   if (isLegal) {
     return (
@@ -309,11 +308,11 @@ function InterviewApp({ route }) {
   }
 
   if (bootstrapping) {
-    return <div className="flex min-h-dvh items-center justify-center bg-[#0b0b18]"><Spinner label="Restoring interview…" /></div>;
+    return <div className="flex min-h-dvh items-center justify-center bg-[#111111]"><Spinner label="Restoring interview…" /></div>;
   }
 
   return (
-    <div className={isWorkspace ? 'grid lg:grid-cols-[240px_minmax(0,1fr)] h-dvh overflow-hidden bg-[#101022]' : 'grid grid-cols-[260px_1fr_280px] h-screen overflow-hidden'}>
+    <div className={isWorkspace ? 'grid lg:grid-cols-[240px_minmax(0,1fr)] h-dvh overflow-hidden bg-[#151515]' : 'grid grid-cols-[260px_1fr_280px] h-screen overflow-hidden'}>
       <div className={isWorkspace ? 'hidden lg:block' : ''}>
         <LeftSidebar
           interviews={interviews}

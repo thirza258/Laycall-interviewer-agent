@@ -18,7 +18,7 @@ export default function Performance() {
           ['Communication', data.communication_average != null ? `${data.communication_average}%` : '—'],
         ].map(([label, value]) => (
           <Card key={label}>
-            <p className="text-xs uppercase tracking-wider text-[#8f89ad]">{label}</p>
+            <p className="text-xs uppercase tracking-wider text-[#8f8f8f]">{label}</p>
             <p className="mt-2 text-3xl font-bold text-white">{value}</p>
           </Card>
         ))}
@@ -34,8 +34,8 @@ export default function Performance() {
           {data.trend.length === 0 ? <Empty>No completed reports yet.</Empty> : (
             <div className="space-y-3">
               {data.trend.map((item) => (
-                <div key={`${item.interview_id}-${item.date}`} className="rounded-lg bg-[#181832] p-3">
-                  <div className="mb-2 flex justify-between text-xs text-[#9a96b5]">
+                <div key={`${item.interview_id}-${item.date}`} className="rounded-lg bg-[#242424] p-3">
+                  <div className="mb-2 flex justify-between text-xs text-[#a3a3a3]">
                     <span>Interview #{item.interview_id}</span>
                     <span>{formatDate(item.date)}</span>
                   </div>
@@ -57,15 +57,15 @@ export default function Performance() {
           {data.competencies.length === 0 ? <Empty>Complete evidence-based evaluations to see competencies.</Empty> : (
             <div className="space-y-3">
               {data.competencies.map((item) => (
-                <div key={item.competency} className="rounded-lg bg-[#181832] p-3">
+                <div key={item.competency} className="rounded-lg bg-[#242424] p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-semibold text-white">{item.competency}</p>
-                    <span className={`text-xs ${item.trend > 0 ? 'text-emerald-300' : item.trend < 0 ? 'text-red-300' : 'text-[#9a96b5]'}`}>
+                    <span className={`text-xs ${item.trend > 0 ? 'text-emerald-300' : item.trend < 0 ? 'text-red-300' : 'text-[#a3a3a3]'}`}>
                       {item.trend > 0 ? `+${item.trend}` : item.trend} since first
                     </span>
                   </div>
                   <div className="mt-2"><Score label={`Average ${item.average_score}/5`} value={item.average_score} max={5} /></div>
-                  <p className="mt-2 text-xs text-[#8f89ad]">Confidence {Math.round((item.confidence || 0) * 100)}% · {item.observations} observation(s)</p>
+                  <p className="mt-2 text-xs text-[#8f8f8f]">Confidence {Math.round((item.confidence || 0) * 100)}% · {item.observations} observation(s)</p>
                   {item.missing_evidence?.length > 0 && (
                     <p className="mt-1 text-xs text-amber-300">Missing evidence: {item.missing_evidence.join('; ')}</p>
                   )}
@@ -77,20 +77,20 @@ export default function Performance() {
         <Card>
           <h2 className="mb-4 text-lg font-semibold text-white">Milestones</h2>
           {data.milestones.length === 0 ? <Empty>No milestones yet.</Empty> : (
-            <ol className="relative space-y-4 border-l border-[#2a2a4a] pl-5">
+            <ol className="relative space-y-4 border-l border-[#333333] pl-5">
               {data.milestones.map((item) => (
                 <li key={item.key}>
-                  <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full bg-indigo-500" />
+                  <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full bg-violet-500" />
                   <p className="text-sm font-semibold text-white">{item.title}</p>
-                  <p className="text-xs text-[#9a96b5]">{item.description}</p>
-                  <p className="mt-0.5 text-[11px] text-[#6f6a8e]">{formatDate(item.achieved_at)}</p>
+                  <p className="text-xs text-[#a3a3a3]">{item.description}</p>
+                  <p className="mt-0.5 text-[11px] text-[#707070]">{formatDate(item.achieved_at)}</p>
                 </li>
               ))}
             </ol>
           )}
           {Object.keys(data.improvements || {}).length > 0 && (
-            <div className="mt-5 rounded-lg bg-[#141c35] p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">Change since first report</p>
+            <div className="mt-5 rounded-lg bg-[#242424] p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-violet-200">Change since first report</p>
               <p className="mt-1 text-sm text-white">
                 Overall {data.improvements.overall > 0 ? '+' : ''}{data.improvements.overall} ·
                 Technical {data.improvements.technical > 0 ? '+' : ''}{data.improvements.technical} ·

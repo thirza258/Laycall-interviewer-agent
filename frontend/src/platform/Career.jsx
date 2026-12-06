@@ -76,31 +76,31 @@ export default function Career() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="text-xl font-bold text-white">{roadmap.current_role} → {roadmap.target_role}</h2>
-                    <p className="text-xs text-[#8f89ad]">{roadmap.target_seniority || 'role'} · {roadmap.timeline_months ? `${roadmap.timeline_months} months` : 'flexible timeline'} · {formatDate(roadmap.generated_at)}</p>
+                    <p className="text-xs text-[#8f8f8f]">{roadmap.target_seniority || 'role'} · {roadmap.timeline_months ? `${roadmap.timeline_months} months` : 'flexible timeline'} · {formatDate(roadmap.generated_at)}</p>
                   </div>
-                  <span className="rounded-full bg-[#24244a] px-2.5 py-1 text-xs font-semibold uppercase text-[#c7c2e0]">{roadmap.status}</span>
+                  <span className="rounded-full bg-[#303030] px-2.5 py-1 text-xs font-semibold uppercase text-[#d4d4d4]">{roadmap.status}</span>
                 </div>
-                {roadmap.summary && <p className="mt-3 max-w-3xl text-sm text-[#c7c2e0]">{roadmap.summary}</p>}
+                {roadmap.summary && <p className="mt-3 max-w-3xl text-sm text-[#d4d4d4]">{roadmap.summary}</p>}
                 <div className="mt-4 max-w-sm"><Score label={`${completed}/${roadmap.milestones.length} milestones completed`} value={roadmap.milestones.length ? Math.round(completed / roadmap.milestones.length * 100) : 0} /></div>
 
                 <div className="mt-5 space-y-4">
                   {roadmap.milestones.map((milestone) => (
-                    <div key={milestone.id} className={`rounded-xl border p-4 ${milestone.status === 'completed' ? 'border-emerald-800 bg-[#10261d]' : 'border-[#2a2a4a] bg-[#181832]'}`}>
+                    <div key={milestone.id} className={`rounded-xl border p-4 ${milestone.status === 'completed' ? 'border-emerald-800 bg-[#10261d]' : 'border-[#333333] bg-[#242424]'}`}>
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <p className="text-sm font-semibold text-white">{milestone.sequence}. {milestone.title}</p>
-                          {milestone.description && <p className="mt-1 text-sm text-[#c7c2e0]">{milestone.description}</p>}
+                          {milestone.description && <p className="mt-1 text-sm text-[#d4d4d4]">{milestone.description}</p>}
                         </div>
                         <button className={ghostButtonClass} onClick={() => toggle(roadmap, milestone)}>
                           {milestone.status === 'completed' ? 'Reopen' : 'Mark complete'}
                         </button>
                       </div>
                       <div className="mt-2 grid gap-2 md:grid-cols-2">
-                        {milestone.skills?.length > 0 && <p className="text-xs text-[#9a96b5]"><span className="text-white">Skills:</span> {milestone.skills.join(', ')}</p>}
-                        {milestone.projects?.length > 0 && <p className="text-xs text-[#9a96b5]"><span className="text-white">Projects:</span> {milestone.projects.join('; ')}</p>}
-                        {milestone.interview_prep?.length > 0 && <p className="text-xs text-[#9a96b5]"><span className="text-white">Interview prep:</span> {milestone.interview_prep.join('; ')}</p>}
+                        {milestone.skills?.length > 0 && <p className="text-xs text-[#a3a3a3]"><span className="text-white">Skills:</span> {milestone.skills.join(', ')}</p>}
+                        {milestone.projects?.length > 0 && <p className="text-xs text-[#a3a3a3]"><span className="text-white">Projects:</span> {milestone.projects.join('; ')}</p>}
+                        {milestone.interview_prep?.length > 0 && <p className="text-xs text-[#a3a3a3]"><span className="text-white">Interview prep:</span> {milestone.interview_prep.join('; ')}</p>}
                         {milestone.assessment_checkpoint && Object.keys(milestone.assessment_checkpoint).length > 0 && (
-                          <p className="text-xs text-indigo-200">Checkpoint: {JSON.stringify(milestone.assessment_checkpoint)}</p>
+                          <p className="text-xs text-violet-200">Checkpoint: {JSON.stringify(milestone.assessment_checkpoint)}</p>
                         )}
                       </div>
                       {milestone.status !== 'completed' && (

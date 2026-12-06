@@ -8,7 +8,6 @@ from app.core.security.audit import record_audit
 from app.core.security.deps import require_verified_user
 from app.db.models.identity import User
 from app.db.session import get_db
-from app.domains.billing.service import SubscriptionService
 from app.domains.career.service import CareerService
 from app.llm.client import OpenRouterClient, get_openrouter_client
 from app.schemas.career import (
@@ -53,7 +52,6 @@ async def create_roadmap(payload: RoadmapCreate, request: Request,
                          db: AsyncSession = Depends(get_db),
                          user: User = Depends(require_verified_user),
                          llm: OpenRouterClient = Depends(get_openrouter_client)):
-    await SubscriptionService(db).check_feature(user.id, "roadmaps")
     service = CareerService(db, llm)
     roadmap = await service.generate_roadmap(user_id=user.id, payload=payload.model_dump())
     milestones = await service.milestones(roadmap.id)

@@ -22,6 +22,7 @@ aiosqlite==0.22.1
 # Platform additions
 PyJWT==2.10.1
 argon2-cffi==25.1.0
+cryptography==46.0.5
 email-validator==2.2.0
 httpx==0.28.1
 redis==6.4.0

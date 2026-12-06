@@ -225,6 +225,30 @@ class TestOpenRouterPolicy:
         assert "HTTP-Referer" in provider.extra_headers
         assert provider.extra_headers["X-Title"] == "Laycall Interviewer"
 
+    @pytest.mark.asyncio
+    async def test_request_scoped_user_key_overrides_server_key(self):
+        from app.core.security.context import openrouter_api_key_var
+
+        seen = {}
+
+        def handler(request):
+            seen["auth"] = request.headers.get("authorization")
+            return _response(model="free/model")
+
+        def mock_client(_provider):
+            return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+        provider = OpenRouterProvider(api_key="server-key")
+        token = openrouter_api_key_var.set("sk-or-v1-user-owned-key")
+        try:
+            with patch.object(OpenAICompatibleProvider, "_client_or_create", mock_client):
+                await provider.generate(
+                    messages=[{"role": "user", "content": "hi"}], model="free/model"
+                )
+        finally:
+            openrouter_api_key_var.reset(token)
+        assert seen["auth"] == "Bearer sk-or-v1-user-owned-key"
+
 
 class TestLLMRouter:
     @pytest.mark.asyncio

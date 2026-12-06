@@ -367,7 +367,7 @@ class TestSystemDesignAndVoice:
         assert response.status_code == 409
 
 
-class TestAssessmentsAndPlans:
+class TestAssessmentsAndFreeAccess:
     async def test_assessment_from_reviewed_bank(self, test_client, db_session):
         created = await test_client.post("/api/v1/assessments", json={
             "role": "Backend Engineer", "seniority": "junior",
@@ -388,16 +388,47 @@ class TestAssessmentsAndPlans:
         assert submitted.json()["score"] == 100.0
         assert "not a certified" in submitted.json()["disclaimer"]
 
-    async def test_plans_and_usage_are_exposed_without_payment(self, test_client, anonymous_client):
-        plans = await anonymous_client.get("/api/v1/plans")
-        assert plans.status_code == 200
-        assert {plan["slug"] for plan in plans.json()} >= {"free", "pro", "team", "business"}
-        usage = await test_client.get("/api/v1/usage")
-        assert usage.status_code == 200
-        assert usage.json()["plan"]["slug"] == "free"
-        subscription = await test_client.get("/api/v1/subscriptions/me")
-        assert subscription.status_code == 200
-        assert subscription.json()["payment_integration"] == "not_configured"
+    async def test_plan_and_usage_routes_are_removed(self, anonymous_client):
+        for path in ("/api/v1/plans", "/api/v1/usage", "/api/v1/subscriptions/me"):
+            response = await anonymous_client.get(path)
+            assert response.status_code == 404, path
+
+    async def test_openrouter_key_is_encrypted_masked_and_removable(
+        self, test_client, db_session, test_user
+    ):
+        from app.core.security.ai_credentials import decrypt_openrouter_key
+        from app.db.models.identity import UserProfile
+
+        raw = "sk-or-v1-" + "a" * 32
+        saved = await test_client.put("/api/v1/ai/openrouter-key", json={"api_key": raw})
+        assert saved.status_code == 200, saved.text
+        body = saved.json()
+        assert body["configured"] is True
+        assert raw not in saved.text
+        assert body["masked_key"].startswith("sk-or-")
+        assert body["masked_key"].endswith(raw[-4:])
+
+        profile = (await db_session.execute(
+            select(UserProfile).where(UserProfile.user_id == test_user.id)
+        )).scalar_one()
+        assert profile.openrouter_api_key_encrypted != raw
+        assert raw not in profile.openrouter_api_key_encrypted
+        assert decrypt_openrouter_key(profile.openrouter_api_key_encrypted) == raw
+
+        status = await test_client.get("/api/v1/ai/openrouter-key")
+        assert status.status_code == 200
+        assert status.json()["configured"] is True
+
+        removed = await test_client.delete("/api/v1/ai/openrouter-key")
+        assert removed.status_code == 200
+        assert removed.json()["configured"] is False
+
+    async def test_invalid_openrouter_key_is_rejected(self, test_client):
+        response = await test_client.put(
+            "/api/v1/ai/openrouter-key", json={"api_key": "not-an-openrouter-key"}
+        )
+        assert response.status_code in (400, 422)
+        assert "sk-or-" in response.text
 
 
 class TestOrganizationWorkspace:

@@ -75,7 +75,7 @@ export default function Assessments() {
       <div className="grid gap-6 xl:grid-cols-[320px_1fr]">
         <div className="space-y-4">
           <Card>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#9a96b5]">New assessment</h2>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#a3a3a3]">New assessment</h2>
             <form className="space-y-3" onSubmit={create}>
               <input className={inputClass} required value={form.role} aria-label="Role"
                 onChange={(event) => setForm({ ...form, role: event.target.value })} />
@@ -96,23 +96,23 @@ export default function Assessments() {
             </form>
           </Card>
           <Card>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[#9a96b5]">Previous</h2>
+            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[#a3a3a3]">Previous</h2>
             {list.loading ? <Spinner /> : list.data?.length ? (
               <ul className="space-y-1">
                 {list.data.map((item) => (
-                  <li key={item.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 hover:bg-[#20203f]">
+                  <li key={item.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 hover:bg-[#2f2f2f]">
                     <button className="min-w-0 text-left" onClick={() => open(item)}>
                       <span className="block truncate text-sm text-white">{item.role} · {item.seniority}</span>
-                      <span className="text-[11px] text-[#7f7a9c]">{formatDate(item.started_at)}</span>
+                      <span className="text-[11px] text-[#7a7a7a]">{formatDate(item.started_at)}</span>
                     </button>
                     <div className="flex items-center gap-1">
                       <Status status={item.status} />
-                      {item.status === 'completed' && <button className="text-[11px] text-indigo-300" onClick={() => showResult(item)}>Results</button>}
+                      {item.status === 'completed' && <button className="text-[11px] text-violet-300" onClick={() => showResult(item)}>Results</button>}
                     </div>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-[#8f89ad]">No assessments yet.</p>}
+            ) : <p className="text-sm text-[#8f8f8f]">No assessments yet.</p>}
           </Card>
         </div>
 
@@ -122,19 +122,19 @@ export default function Assessments() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-semibold text-white">{assessment.role} · {assessment.seniority}</h2>
-                  <p className="text-xs text-[#8f89ad]">{assessment.questions.length} questions · {assessment.assessment_type}</p>
+                  <p className="text-xs text-[#8f8f8f]">{assessment.questions.length} questions · {assessment.assessment_type}</p>
                 </div>
                 <Status status={assessment.status} />
               </div>
 
               {result ? (
                 <div className="mt-5 space-y-4">
-                  <div className="flex items-center justify-between rounded-lg bg-[#141c35] p-4">
+                  <div className="flex items-center justify-between rounded-lg bg-[#242424] p-4">
                     <div>
-                      <p className="text-xs uppercase tracking-wide text-indigo-200">Score</p>
+                      <p className="text-xs uppercase tracking-wide text-violet-200">Score</p>
                       <p className="text-3xl font-bold text-white">{result.score}/100</p>
                     </div>
-                    <p className="text-xs text-[#9a96b5]">Confidence {Math.round((result.confidence || 0) * 100)}%</p>
+                    <p className="text-xs text-[#a3a3a3]">Confidence {Math.round((result.confidence || 0) * 100)}%</p>
                   </div>
                   <div className="space-y-3">
                     {result.competency_scores.map((item) => <Score key={item.competency} label={item.competency} value={item.score} />)}
@@ -143,9 +143,9 @@ export default function Assessments() {
                     <div><p className="text-sm font-semibold text-white">Weak areas</p><p className="mt-1 text-sm text-amber-300">{result.weak_areas.join(' · ')}</p></div>
                   )}
                   {result.next_steps.length > 0 && (
-                    <div><p className="text-sm font-semibold text-white">Next steps</p><ul className="mt-1 list-disc pl-5 text-sm text-[#c7c2e0]">{result.next_steps.map((step, index) => <li key={index}>{step}</li>)}</ul></div>
+                    <div><p className="text-sm font-semibold text-white">Next steps</p><ul className="mt-1 list-disc pl-5 text-sm text-[#d4d4d4]">{result.next_steps.map((step, index) => <li key={index}>{step}</li>)}</ul></div>
                   )}
-                  <p className="rounded-lg bg-[#181832] p-3 text-xs text-[#9a96b5]">{result.disclaimer}</p>
+                  <p className="rounded-lg bg-[#242424] p-3 text-xs text-[#a3a3a3]">{result.disclaimer}</p>
                   <button className={ghostButtonClass} onClick={() => { setResult(null); setAssessment(null); }}>Start another</button>
                 </div>
               ) : assessment.status === 'completed' ? (
@@ -153,13 +153,13 @@ export default function Assessments() {
               ) : (
                 <div className="mt-5 space-y-5">
                   {assessment.questions.map((question) => (
-                    <div key={question.id} className="rounded-lg border border-[#2a2a4a] bg-[#181832] p-4">
-                      <p className="text-xs uppercase tracking-wide text-[#8f89ad]">{question.sequence}. {question.competency} · {question.question_type.replace('_', ' ')}</p>
+                    <div key={question.id} className="rounded-lg border border-[#333333] bg-[#242424] p-4">
+                      <p className="text-xs uppercase tracking-wide text-[#8f8f8f]">{question.sequence}. {question.competency} · {question.question_type.replace('_', ' ')}</p>
                       <p className="mt-2 text-sm font-medium text-white">{question.question}</p>
                       {question.options?.length > 0 ? (
                         <div className="mt-3 space-y-1.5">
                           {question.options.map((option) => (
-                            <label key={option} className="flex items-center gap-2 text-sm text-[#c7c2e0]">
+                            <label key={option} className="flex items-center gap-2 text-sm text-[#d4d4d4]">
                               <input type="radio" name={`q-${question.id}`} value={option}
                                 checked={answers[question.id] === option}
                                 onChange={() => setAnswers({ ...answers, [question.id]: option })} />

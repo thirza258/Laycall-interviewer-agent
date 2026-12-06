@@ -110,7 +110,7 @@ async def auth_config() -> dict:
     settings = get_settings()
     return {
         "google_oauth_enabled": settings.OAUTH_GOOGLE_ENABLED,
-        "email_verification_required": settings.EMAIL_VERIFICATION_REQUIRED_EFFECTIVE,
+        "email_verification_required": False,
         "password_min_length": 10,
         "app_name": settings.APP_NAME,
     }

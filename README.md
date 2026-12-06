@@ -10,13 +10,14 @@ gaps, and lets interviewers rehearse against consistent fictional candidates.
   structured interviewer feedback.
 - **Career platform:** coaching plans, performance history, coding and system
   design practice, voice practice, career roadmaps, skill assessments, HR
-  workspaces, organisations and usage plans.
+  workspaces and organisations.
 - **Web + Android:** the React app and Flutter client share the same account, API
   and data.
 
-Payment-provider integration is intentionally excluded. Plans, quotas and usage
-metering are implemented and enforced; plan assignment is an administrator
-action.
+The product has no paid plans or usage quotas. Every account can use every
+feature. Users may optionally add their own OpenRouter API key in Settings; it is
+encrypted at rest and used only for that account's AI requests. The server-wide
+free-model configuration remains a fallback when available.
 
 ## Repository
 
@@ -42,9 +43,10 @@ curl http://localhost:8000/health/ready
 
 Open `http://localhost:3000/app/`.
 
-Registration requires email verification in production. Configure SMTP in `.env`,
-or for a local evaluation set `REQUIRE_EMAIL_VERIFICATION=False`; otherwise the
-verification link is printed in the backend logs by the `console` email backend.
+Registration has no email-verification gate: accounts are usable immediately.
+SMTP is only needed for password-reset and email-change links. Users can add
+their own OpenRouter key at **Settings → OpenRouter API key**; the key is
+encrypted at rest and never returned by an API.
 
 The default `docker-compose.yml` reuses the MinIO server from the decalove
 deployment (network `decalove_default`); use the full compose file when that
@@ -78,8 +80,8 @@ python -m app.workers.worker
 - Access tokens live in memory in the browser; refresh uses an HttpOnly,
   SameSite=Strict cookie. Android stores tokens in the Android Keystore.
 - Reusing a revoked refresh token revokes the whole rotation family.
-- Password reset, email verification, email change, session revocation and
-  account deletion are implemented.
+- Password reset, email change, session revocation and account deletion are
+  implemented. Email verification is not required.
 - Google OAuth is optional (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`).
 - Production refuses to start with a placeholder `SECRET_KEY`.
 
@@ -103,9 +105,21 @@ OPENROUTER_FALLBACK_TO_FREE=True
 ```
 
 AI calls record metadata-only traces (provider, model, prompt version, tokens,
-latency, cost, status). Prompt/answer text is not stored. Admins can inspect
-operations at `/api/v1/admin/ai/operations` and manage prompt versions at
-`/api/v1/admin/prompts`.
+latency, cost, status). Prompt/answer text and user credentials are not stored in
+traces. Admins can inspect operations at `/api/v1/admin/ai/operations` and manage
+prompt versions at `/api/v1/admin/prompts`.
+
+### Per-user OpenRouter keys
+
+`PUT /api/v1/ai/openrouter-key` stores an optional user key encrypted with a
+dedicated `AI_CREDENTIALS_ENCRYPTION_KEYS` Fernet key ring (required in
+production). `GET` returns only a masked status and `DELETE` removes it. Request
+and background-job contexts load the decrypted key for that account's OpenRouter
+calls, without exposing it to the browser after submission.
+
+To rotate the encryption ring, generate a new Fernet key and place it first in
+the comma-separated `AI_CREDENTIALS_ENCRYPTION_KEYS` value, keeping the old keys
+after it. All listed keys decrypt; only the first encrypts new submissions.
 
 ## Tests
 
@@ -161,7 +175,6 @@ See [`docs/security/threat-model.md`](docs/security/threat-model.md) and
 
 ## Notes and limitations
 
-- Payment/billing provider integration is out of scope by request.
 - The existing Flutter client is extended instead of a Kotlin rewrite (ADR-004).
 - FCM push is implemented server-side but the Android build needs a Firebase
   configuration; in-app notifications work today.

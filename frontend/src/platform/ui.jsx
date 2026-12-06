@@ -1,16 +1,16 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export const inputClass = 'w-full rounded-lg border border-[#333355] bg-[#12122a] px-3 py-2 text-sm text-white placeholder:text-[#666] focus:border-indigo-500 focus:outline-none';
-export const buttonClass = 'rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-[#333] disabled:text-[#777]';
-export const ghostButtonClass = 'rounded-lg border border-[#34345a] bg-transparent px-3 py-1.5 text-xs font-medium text-[#c7c2e0] hover:bg-[#20203f] disabled:opacity-50';
+export const inputClass = 'w-full rounded-lg border border-[#3a3a3a] bg-[#202020] px-3 py-2 text-sm text-white placeholder:text-[#666] focus:border-violet-500 focus:outline-none';
+export const buttonClass = 'rounded-lg bg-violet-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:bg-[#333] disabled:text-[#777]';
+export const ghostButtonClass = 'rounded-lg border border-[#404040] bg-transparent px-3 py-1.5 text-xs font-medium text-[#d4d4d4] hover:bg-[#2f2f2f] disabled:opacity-50';
 
 export function PageHeader({ title, description, actions }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className="text-2xl font-bold text-white">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-[#9a96b5]">{description}</p>}
+        {description && <p className="mt-1 max-w-2xl text-sm text-[#a3a3a3]">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -18,7 +18,7 @@ export function PageHeader({ title, description, actions }) {
 }
 
 export function Card({ children, className = '' }) {
-  return <div className={`rounded-xl border border-[#24244a] bg-[#12122a] p-5 ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-[#303030] bg-[#202020] p-5 ${className}`}>{children}</div>;
 }
 
 export function Notice({ kind = 'error', children }) {
@@ -26,17 +26,17 @@ export function Notice({ kind = 'error', children }) {
   const styles = {
     error: 'bg-[#2d1111] text-red-300',
     success: 'bg-[#10261d] text-emerald-300',
-    info: 'bg-[#141c35] text-indigo-200',
+    info: 'bg-[#242424] text-violet-200',
   };
   return <p role={kind === 'error' ? 'alert' : 'status'} className={`rounded-lg px-3 py-2 text-sm ${styles[kind]}`}>{children}</p>;
 }
 
 export function Field({ label, hint, children }) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm text-[#cfcbe4]">
+    <label className="flex flex-col gap-1.5 text-sm text-[#d4d4d4]">
       <span>{label}</span>
       {children}
-      {hint && <span className="text-[11px] text-[#7f7a9c]">{hint}</span>}
+      {hint && <span className="text-[11px] text-[#7a7a7a]">{hint}</span>}
     </label>
   );
 }
@@ -53,7 +53,7 @@ export function Status({ status }) {
     ok: 'bg-emerald-500/20 text-emerald-300',
   };
   return (
-    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${colors[status] || 'bg-[#2a2a4a] text-[#bbb]'}`}>
+    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${colors[status] || 'bg-[#333333] text-[#bbb]'}`}>
       {String(status || 'unknown').replaceAll('_', ' ')}
     </span>
   );
@@ -63,23 +63,23 @@ export function Score({ value, max = 100, label }) {
   const percent = value == null ? 0 : Math.max(0, Math.min(100, (value / max) * 100));
   return (
     <div>
-      <div className="mb-1 flex justify-between text-xs text-[#9a96b5]">
+      <div className="mb-1 flex justify-between text-xs text-[#a3a3a3]">
         <span>{label}</span>
         <span className="font-semibold text-white">{value == null ? '—' : `${value}${max === 10 ? '/10' : '%'}`}</span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-[#24244a]">
-        <div className="h-full rounded-full bg-indigo-500" style={{ width: `${percent}%` }} />
+      <div className="h-1.5 overflow-hidden rounded-full bg-[#303030]">
+        <div className="h-full rounded-full bg-violet-500" style={{ width: `${percent}%` }} />
       </div>
     </div>
   );
 }
 
 export function Empty({ children }) {
-  return <p className="rounded-xl border border-dashed border-[#2e2e52] px-5 py-10 text-center text-sm text-[#8f89ad]">{children}</p>;
+  return <p className="rounded-xl border border-dashed border-[#383838] px-5 py-10 text-center text-sm text-[#8f8f8f]">{children}</p>;
 }
 
 export function Spinner({ label = 'Loading…' }) {
-  return <div role="status" className="flex items-center gap-2 py-8 text-sm text-[#9a96b5]"><span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />{label}</div>;
+  return <div role="status" className="flex items-center gap-2 py-8 text-sm text-[#a3a3a3]"><span className="h-4 w-4 animate-spin rounded-full border-2 border-violet-500 border-t-transparent" />{label}</div>;
 }
 
 export function useAsync(loader, deps = []) {
@@ -126,7 +126,7 @@ export function formatDate(value, withTime = false) {
 
 export function Radar({ items, size = 260 }) {
   const data = (items || []).slice(0, 8);
-  if (data.length < 3) return <p className="text-sm text-[#8f89ad]">At least three assessed competencies are needed for a radar chart.</p>;
+  if (data.length < 3) return <p className="text-sm text-[#8f8f8f]">At least three assessed competencies are needed for a radar chart.</p>;
   const center = size / 2;
   const radius = size * 0.36;
   const point = (index, ratio) => {
@@ -136,19 +136,19 @@ export function Radar({ items, size = 260 }) {
   const polygon = data.map((item, index) => point(index, Math.max(0.08, Math.min(1, (item.average_score || item.score || 0) / 5))).join(',')).join(' ');
   const grid = [0.25, 0.5, 0.75, 1].map((ratio) => (
     <polygon key={ratio} points={data.map((_, index) => point(index, ratio).join(',')).join(' ')}
-      fill="none" stroke="#2a2a4a" strokeWidth="1" />
+      fill="none" stroke="#333333" strokeWidth="1" />
   ));
   return (
     <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Competency radar" className="mx-auto max-w-full">
       {grid}
       {data.map((item, index) => {
         const [x, y] = point(index, 1.16);
-        return <text key={item.competency} x={x} y={y} fill="#9a96b5" fontSize="9" textAnchor="middle">{item.competency.slice(0, 16)}</text>;
+        return <text key={item.competency} x={x} y={y} fill="#a3a3a3" fontSize="9" textAnchor="middle">{item.competency.slice(0, 16)}</text>;
       })}
-      <polygon points={polygon} fill="rgba(99,102,241,0.3)" stroke="#818cf8" strokeWidth="2" />
+      <polygon points={polygon} fill="rgba(99,102,241,0.3)" stroke="#d4d4d4" strokeWidth="2" />
       {data.map((item, index) => {
         const [x, y] = point(index, Math.max(0.08, Math.min(1, (item.average_score || item.score || 0) / 5)));
-        return <circle key={item.competency} cx={x} cy={y} r="3" fill="#c7d2fe" />;
+        return <circle key={item.competency} cx={x} cy={y} r="3" fill="#d4d4d4" />;
       })}
     </svg>
   );

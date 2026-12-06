@@ -718,7 +718,7 @@ class _InterviewScreenState extends State<InterviewScreen>
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF111526)
+            ? const Color(0xFF151515)
             : Colors.white,
         border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),

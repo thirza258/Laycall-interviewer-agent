@@ -22,6 +22,9 @@ export default function Settings() {
   const [message, setMessage] = useState(null);
   const sessions = useAsync(() => api.listSessions(), []);
   const models = useAsync(() => api.getAiModels(), []);
+  const openRouterKey = useAsync(() => api.getOpenRouterKey(), []);
+  const [keyInput, setKeyInput] = useState('');
+  const [keyBusy, setKeyBusy] = useState(false);
 
   async function saveProfile(event) {
     event.preventDefault();
@@ -54,6 +57,39 @@ export default function Settings() {
       setError(err.message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function saveOpenRouterKey(event) {
+    event.preventDefault();
+    if (!keyInput.trim()) return;
+    setKeyBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.saveOpenRouterKey(keyInput.trim());
+      setKeyInput('');
+      await Promise.all([openRouterKey.reload(), models.reload()]);
+      setMessage('OpenRouter key saved. It will be used for your AI requests.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setKeyBusy(false);
+    }
+  }
+
+  async function removeOpenRouterKey() {
+    setKeyBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.deleteOpenRouterKey();
+      await Promise.all([openRouterKey.reload(), models.reload()]);
+      setMessage('OpenRouter key removed. Your account will use the shared provider when available.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setKeyBusy(false);
     }
   }
 
@@ -137,19 +173,6 @@ export default function Settings() {
             <textarea className={inputClass} rows={3} value={profile.career_goals} placeholder="Career goals"
               onChange={(event) => setProfile({ ...profile, career_goals: event.target.value })} />
             <button className={buttonClass} type="submit" disabled={busy}>Save profile</button>
-            {user && !user.email_verified && (
-              <button type="button" className={ghostButtonClass} onClick={async () => {
-                setError(null);
-                try {
-                  await api.resendVerification();
-                  setMessage('A new verification link has been sent to your inbox.');
-                } catch (err) {
-                  setError(err.message);
-                }
-              }}>
-                Resend verification email
-              </button>
-            )}
           </form>
         </Card>
 
@@ -177,7 +200,59 @@ export default function Settings() {
             </select>
             <button className={buttonClass} type="submit" disabled={busy}>Save AI preferences</button>
           </form>
-          <p className="mt-2 text-xs text-[#7f7a9c]">Administrators can disable models. Your preference never overrides an unavailable provider.</p>
+          <p className="mt-2 text-xs text-[#7a7a7a]">Administrators can disable models. Your preference never overrides an unavailable provider.</p>
+        </Card>
+
+        <Card>
+          <h2 className="mb-3 text-lg font-semibold text-white">OpenRouter API key</h2>
+          <p className="text-xs text-[#a3a3a3]">
+            Optional. Use your own OpenRouter account for AI requests. The key is encrypted at rest,
+            never returned by the API, and used only for your account.
+          </p>
+          {openRouterKey.loading ? <Spinner /> : openRouterKey.error ? <div className="mt-3"><Notice>{openRouterKey.error}</Notice></div> : (
+            <div className="mt-3 rounded-lg border border-[#2f2f2f] bg-[#1f1f1f] p-3 text-sm">
+              {openRouterKey.data?.configured ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-medium text-white">Personal key active</p>
+                    <p className="mt-0.5 font-mono text-xs text-[#a3a3a3]">{openRouterKey.data.masked_key}</p>
+                  </div>
+                  <button type="button" className={ghostButtonClass} disabled={keyBusy} onClick={removeOpenRouterKey}>
+                    Remove key
+                  </button>
+                </div>
+              ) : (
+                <p className="text-[#b8b8b8]">
+                  No personal key yet. {openRouterKey.data?.server_fallback_available
+                    ? 'The shared free OpenRouter configuration will be used when available.'
+                    : 'Add a key to enable AI features.'}
+                </p>
+              )}
+            </div>
+          )}
+          <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={saveOpenRouterKey}>
+            <input
+              className={inputClass}
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              minLength={16}
+              maxLength={520}
+              value={keyInput}
+              onChange={(event) => setKeyInput(event.target.value)}
+              aria-label="OpenRouter API key"
+              placeholder="sk-or-v1-…"
+            />
+            <button className={buttonClass} type="submit" disabled={keyBusy || !keyInput.trim()}>
+              {keyBusy ? 'Saving…' : 'Save key'}
+            </button>
+          </form>
+          <p className="mt-2 text-xs text-[#7a7a7a]">
+            Create or manage keys at{' '}
+            <a className="text-violet-300 hover:text-violet-200" href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">
+              openrouter.ai/keys
+            </a>. Every Laycall feature is free; your provider account&apos;s own limits apply.
+          </p>
         </Card>
 
         <Card>
@@ -196,10 +271,10 @@ export default function Settings() {
           {sessions.loading ? <Spinner /> : sessions.error ? <Notice>{sessions.error}</Notice> : (
             <ul className="space-y-2">
               {sessions.data.map((session) => (
-                <li key={session.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#181832] p-3 text-sm">
+                <li key={session.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#242424] p-3 text-sm">
                   <div>
                     <p className="text-white">{session.user_agent || 'Unknown device'}</p>
-                    <p className="text-xs text-[#7f7a9c]">{session.ip_address || 'IP unavailable'} · expires {formatDate(session.expires_at)}</p>
+                    <p className="text-xs text-[#7a7a7a]">{session.ip_address || 'IP unavailable'} · expires {formatDate(session.expires_at)}</p>
                   </div>
                   <button className={ghostButtonClass} onClick={() => revoke(session.id)}>Revoke</button>
                 </li>
@@ -211,12 +286,12 @@ export default function Settings() {
         <Card>
           <h2 className="mb-3 text-lg font-semibold text-white">Your data</h2>
           <button className={ghostButtonClass} onClick={exportData}>Download my data (JSON)</button>
-          <p className="mt-3 text-xs text-[#8f89ad]">Exports include profile, interview summaries and resume metadata. Resume files must be downloaded separately.</p>
+          <p className="mt-3 text-xs text-[#8f8f8f]">Exports include profile, interview summaries and resume metadata. Resume files must be downloaded separately.</p>
         </Card>
 
         <Card className="border-red-900/60">
           <h2 className="mb-3 text-lg font-semibold text-red-300">Delete account</h2>
-          <p className="text-xs text-[#9a96b5]">This permanently removes your account, interviews, reports, coaching plans and stored resumes.</p>
+          <p className="text-xs text-[#a3a3a3]">This permanently removes your account, interviews, reports, coaching plans and stored resumes.</p>
           <input className={`${inputClass} mt-3`} type="password" placeholder="Confirm password (if you have one)"
             value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} />
           <button className="mt-3 rounded-lg bg-red-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-red-600" onClick={removeAccount}>

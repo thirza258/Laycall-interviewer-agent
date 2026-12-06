@@ -9,6 +9,7 @@ job_id_var: ContextVar[str | None] = ContextVar("job_id", default=None)
 interview_id_var: ContextVar[int | None] = ContextVar("interview_id", default=None)
 ai_preference_mode_var: ContextVar[str] = ContextVar("ai_preference_mode", default="balanced")
 ai_preferred_provider_var: ContextVar[str | None] = ContextVar("ai_preferred_provider", default=None)
+openrouter_api_key_var: ContextVar[str | None] = ContextVar("openrouter_api_key", default=None)
 
 
 def set_request_context(*, request_id: str | None = None, user_id: str | None = None,

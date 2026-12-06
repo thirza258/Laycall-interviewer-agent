@@ -13,7 +13,7 @@
 |---|---|---|---|
 | Access | HS256 JWT (`sub`, `sid`, `adm`, `typ=access`) | Client memory / Bearer header | 15 minutes |
 | Refresh | Opaque 48-byte random string | SHA-256 hash in `user_sessions`; raw in HttpOnly cookie (web) or Keystore (Android) | 30 days |
-| Reset / verification | Opaque random | SHA-256 hash in `one_time_tokens` | 30 min / 24 h |
+| Reset / email change | Opaque random | SHA-256 hash in `one_time_tokens` | 30 min / 24 h |
 
 Refresh rotation:
 1. The presented token hash is looked up.
@@ -30,8 +30,8 @@ the refresh token in the response body for Keystore storage.
 
 ## Registration and recovery
 
-- Email ownership is verified before sensitive operations when
-  `REQUIRE_EMAIL_VERIFICATION` is effective. Development/testing may auto-verify.
+- Accounts are active immediately; there is no email-verification gate for any
+  feature.
 - Password-reset tokens are single-use, expire quickly and revoke all sessions
   when used. The request endpoint always returns a generic response.
 - Email changes require the current password and verification of the new
@@ -84,4 +84,4 @@ passwords, tokens, answers and resume text are never written.
   abort startup.
 - `ALLOWED_ORIGINS` must be explicit.
 - Use HTTPS and `COOKIE_SECURE=True`.
-- Configure SMTP before enabling verification in production.
+- Configure SMTP for password-reset and email-change messages in production.

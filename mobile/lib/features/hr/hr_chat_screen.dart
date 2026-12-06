@@ -371,7 +371,7 @@ class _HrChatScreenState extends State<HrChatScreen>
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF111526)
+            ? const Color(0xFF151515)
             : Colors.white,
         border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
@@ -706,8 +706,8 @@ class _AnswerBubble extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFF171D31)
-                          : const Color(0xFFF3F3FA),
+                          ? const Color(0xFF222222)
+                          : const Color(0xFFF2F2F2),
                       borderRadius: const BorderRadius.only(
                         topLeft: Radius.circular(5),
                         topRight: Radius.circular(18),

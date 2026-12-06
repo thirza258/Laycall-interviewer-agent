@@ -42,6 +42,18 @@ def bearer(token: str) -> dict:
 
 
 class TestAuthentication:
+    async def test_registration_is_immediately_usable_without_email_verification(
+        self, anonymous_client
+    ):
+        registration = await register(
+            anonymous_client, email=f"instant-{uuid.uuid4().hex[:8]}@example.com"
+        )
+        assert registration["user"]["email_verified"] is True
+        response = await anonymous_client.get(
+            "/api/v1/interviews", headers=bearer(registration["access_token"])
+        )
+        assert response.status_code == 200
+
     async def test_anonymous_cannot_read_private_resources(self, anonymous_client):
         for path in (
             "/api/v1/interviews",

@@ -43,7 +43,7 @@ from app.db.models.organization import (
     OrganizationMember,
     QuestionLibraryItem,
 )
-from app.db.models.billing import Subscription, SubscriptionPlan, UsageEvent
+from app.db.models.billing import UsageEvent
 from app.db.models.notification import Notification
 
 __all__ = [
@@ -92,8 +92,6 @@ __all__ = [
     "OrganizationInvitation",
     "OrganizationMember",
     "QuestionLibraryItem",
-    "Subscription",
-    "SubscriptionPlan",
     "UsageEvent",
     "Notification",
 ]

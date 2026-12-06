@@ -3,8 +3,9 @@
 ## Overview
 
 Laycall uses first-party email/password authentication with optional Google
-OAuth. All interview, resume, coaching, organisation and billing data is scoped
-to the authenticated owner.
+OAuth. All interview, resume, coaching and organisation data is scoped to the
+authenticated owner. Accounts are immediately usable; there is no email
+verification gate.
 
 - **Resource identifier:** `https://interview.nevatal.id`
 - **API base:** `/api/v1`
@@ -48,7 +49,6 @@ Never store long-lived credentials in plain preferences or local storage.
 | POST | `/api/v1/auth/logout` | Revoke session |
 | POST | `/api/v1/auth/password-reset/request` | Request reset link |
 | POST | `/api/v1/auth/password-reset/confirm` | Set new password |
-| POST | `/api/v1/auth/verify-email` | Verify email |
 | POST | `/api/v1/auth/change-email` | Request email change |
 | GET | `/api/v1/users/me` | Current profile |
 | GET | `/api/v1/users/me/sessions` | Active sessions |
@@ -77,8 +77,8 @@ enumerated.
 
 - Argon2id password hashing; strong password policy.
 - Login/registration/reset rate limits.
-- Single-use hashed reset and verification tokens.
-- Email verification required for sensitive operations in production.
+- Single-use hashed password-reset and email-change tokens.
+- Accounts are immediately usable; no email-verification gate.
 - CSRF protection: Bearer tokens for mutations, SameSite=Strict refresh cookie,
   Origin allow-list on refresh.
 - Optional Google OAuth with signed state and single-use exchange code.

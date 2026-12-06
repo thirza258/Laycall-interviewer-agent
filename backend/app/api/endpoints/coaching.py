@@ -9,7 +9,6 @@ from app.core.security.deps import require_verified_user
 from app.core.security.permissions import get_interview_for_user
 from app.db.models.identity import User
 from app.db.session import get_db
-from app.domains.billing.service import SubscriptionService
 from app.domains.coaching.service import CoachingService
 from app.llm.client import OpenRouterClient, get_openrouter_client
 from app.schemas.intelligence import (
@@ -56,9 +55,6 @@ async def create_plan(payload: CoachingPlanCreate, request: Request,
                       llm: OpenRouterClient = Depends(get_openrouter_client)):
     if payload.interview_id is not None:
         await get_interview_for_user(db, payload.interview_id, user, request=request)
-    subscriptions = SubscriptionService(db)
-    await subscriptions.check_feature(user.id, "coaching")
-    await subscriptions.check_quota(user.id, "coaching_plans_per_month")
     service = CoachingService(db, llm)
     plan = await service.generate_plan(
         user_id=user.id,

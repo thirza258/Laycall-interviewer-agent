@@ -53,7 +53,7 @@ export default function Coaching() {
             onChange={(event) => setForm({ ...form, goals: event.target.value })} />
           <button className={buttonClass} type="submit" disabled={busy}>{busy ? 'Building…' : 'Generate plan'}</button>
         </form>
-        <p className="mt-2 text-xs text-[#7f7a9c]">A plan can take a few seconds while the model reviews your evidence.</p>
+        <p className="mt-2 text-xs text-[#7a7a7a]">A plan can take a few seconds while the model reviews your evidence.</p>
       </Card>
 
       {plans.loading ? <Spinner /> : plans.error ? <Notice>{plans.error}</Notice> : plans.data?.length ? (
@@ -65,44 +65,44 @@ export default function Coaching() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold text-white">{plan.title}</h2>
-                    <p className="text-xs text-[#8f89ad]">{formatDate(plan.created_at)} · {plan.target_role || 'general career growth'}</p>
-                    {plan.summary && <p className="mt-2 max-w-3xl text-sm text-[#b9b4d0]">{plan.summary}</p>}
+                    <p className="text-xs text-[#8f8f8f]">{formatDate(plan.created_at)} · {plan.target_role || 'general career growth'}</p>
+                    {plan.summary && <p className="mt-2 max-w-3xl text-sm text-[#b5b5b5]">{plan.summary}</p>}
                   </div>
-                  <span className="rounded-full bg-[#24244a] px-2.5 py-1 text-xs font-semibold uppercase text-[#c7c2e0]">{plan.status}</span>
+                  <span className="rounded-full bg-[#303030] px-2.5 py-1 text-xs font-semibold uppercase text-[#d4d4d4]">{plan.status}</span>
                 </div>
                 {summary && (
                   <div className="mt-4 max-w-sm"><Score label={`${summary.items_completed}/${summary.items_total} items completed`} value={summary.completion_percent} /></div>
                 )}
                 <div className="mt-4 grid gap-3 lg:grid-cols-2">
                   {plan.items.map((item) => (
-                    <div key={item.id} className={`rounded-lg border p-4 ${item.status === 'completed' ? 'border-emerald-800 bg-[#10261d]' : 'border-[#2a2a4a] bg-[#181832]'}`}>
+                    <div key={item.id} className={`rounded-lg border p-4 ${item.status === 'completed' ? 'border-emerald-800 bg-[#10261d]' : 'border-[#333333] bg-[#242424]'}`}>
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm font-semibold text-white">{item.competency}</p>
                         <button className={ghostButtonClass} onClick={() => toggle(plan, item)}>
                           {item.status === 'completed' ? 'Reopen' : 'Mark done'}
                         </button>
                       </div>
-                      <p className="mt-1 text-sm text-[#c7c2e0]">{item.objective}</p>
-                      <p className="mt-2 text-xs text-[#8f89ad]">
+                      <p className="mt-1 text-sm text-[#d4d4d4]">{item.objective}</p>
+                      <p className="mt-2 text-xs text-[#8f8f8f]">
                         {item.current_level || 'current'} → {item.target_level || 'target'}
                         {item.estimated_effort ? ` · ${item.estimated_effort}` : ''}
                       </p>
                       {item.activities?.length > 0 && (
-                        <p className="mt-2 text-xs text-[#9a96b5]"><span className="text-white">Activities:</span> {item.activities.join('; ')}</p>
+                        <p className="mt-2 text-xs text-[#a3a3a3]"><span className="text-white">Activities:</span> {item.activities.join('; ')}</p>
                       )}
                       {item.exercises?.length > 0 && (
-                        <p className="mt-1 text-xs text-[#9a96b5]"><span className="text-white">Practice:</span> {item.exercises.join('; ')}</p>
+                        <p className="mt-1 text-xs text-[#a3a3a3]"><span className="text-white">Practice:</span> {item.exercises.join('; ')}</p>
                       )}
                       {item.completion_criteria && (
-                        <p className="mt-2 text-xs text-indigo-200">Done when: {item.completion_criteria}</p>
+                        <p className="mt-2 text-xs text-violet-200">Done when: {item.completion_criteria}</p>
                       )}
                     </div>
                   ))}
                 </div>
                 {plan.verified_capabilities?.length > 0 && (
-                  <div className="mt-4 rounded-lg bg-[#141c35] p-3">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">Verified by evidence</p>
-                    <p className="mt-1 text-xs text-[#b9b4d0]">
+                  <div className="mt-4 rounded-lg bg-[#242424] p-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-violet-200">Verified by evidence</p>
+                    <p className="mt-1 text-xs text-[#b5b5b5]">
                       {plan.verified_capabilities.map((item) => `${item.competency} (${item.average_score}/5)`).join(' · ')}
                     </p>
                   </div>

@@ -12,6 +12,7 @@ import '../../domain/auth_controller.dart';
 import '../../domain/hr_controller.dart';
 import '../../domain/interview_controller.dart';
 import '../../domain/learning_controller.dart';
+import '../../data/models/ai_credentials.dart';
 import '../../ui/widgets/app_components.dart';
 import 'settings_controller.dart';
 
@@ -52,14 +53,6 @@ class SettingsScreen extends StatelessWidget {
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    if (auth.user != null && !auth.user!.emailVerified) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Email not verified — sensitive features are locked.',
-                        style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(color: AppTheme.warning),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -237,6 +230,8 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ),
+        const SectionHeader(title: 'AI access'),
+        const _OpenRouterKeyCard(),
         const SectionHeader(title: 'Privacy & local data'),
         const InfoBanner(
           icon: Icons.shield_outlined,
@@ -357,7 +352,7 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          'Built for practice. No account required.',
+          'Built for practice. Your account keeps interview history in sync.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelSmall
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
@@ -508,6 +503,248 @@ class _LinkTile extends StatelessWidget {
             Icons.open_in_new_rounded,
             size: 17,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OpenRouterKeyCard extends StatefulWidget {
+  const _OpenRouterKeyCard();
+
+  @override
+  State<_OpenRouterKeyCard> createState() => _OpenRouterKeyCardState();
+}
+
+class _OpenRouterKeyCardState extends State<_OpenRouterKeyCard> {
+  final _keyController = TextEditingController();
+  OpenRouterKeyStatus? _status;
+  ApiException? _error;
+  bool _loading = true;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _keyController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final status = await context.read<ApiClient>().getOpenRouterKey();
+      if (!mounted) return;
+      setState(() => _status = status);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _save() async {
+    final value = _keyController.text.trim();
+    if (value.isEmpty || _saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final status = await context.read<ApiClient>().saveOpenRouterKey(value);
+      if (!mounted) return;
+      _keyController.clear();
+      setState(() => _status = status);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('OpenRouter key saved for your account.')),
+      );
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _remove() async {
+    if (_saving) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove OpenRouter key?'),
+        content: const Text(
+          'Your account will use the shared provider configuration when available.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep key'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final status = await context.read<ApiClient>().deleteOpenRouterKey();
+      if (!mounted) return;
+      setState(() => _status = status);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _openKeyPage() async {
+    final messenger = ScaffoldMessenger.of(context);
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse('https://openrouter.ai/keys'),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('That link could not be opened.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final status = _status;
+    return SurfaceCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const IconBadge(icon: Icons.key_outlined, size: 42),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'OpenRouter API key',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Optional · encrypted on the server',
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Use your own OpenRouter account for AI requests. The key is never stored on this device after upload and is used only for your account.',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5),
+          ),
+          if (_loading) ...[
+            const SizedBox(height: 14),
+            const BusyInline(label: 'Checking your AI access…'),
+          ] else if (status != null) ...[
+            const SizedBox(height: 12),
+            if (status.configured)
+              SurfaceCard(
+                padding: const EdgeInsets.all(13),
+                radius: 14,
+                child: Row(
+                  children: [
+                    const StatusPill(
+                      label: 'Personal key active',
+                      color: AppTheme.success,
+                      icon: Icons.check_circle_outline_rounded,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        status.maskedKey ?? '••••',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _saving ? null : _remove,
+                      child: const Text('Remove'),
+                    ),
+                  ],
+                ),
+              )
+            else
+              InfoBanner(
+                icon: Icons.cloud_outlined,
+                message: status.serverFallbackAvailable
+                    ? 'No personal key. The shared OpenRouter configuration will be used when available.'
+                    : 'No personal key. Add one to enable AI features.',
+              ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            ErrorNotice(error: _error!, onRetry: _load),
+          ],
+          const SizedBox(height: 12),
+          TextField(
+            controller: _keyController,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            maxLength: 520,
+            decoration: const InputDecoration(
+              hintText: 'sk-or-v1-…',
+              labelText: 'OpenRouter key',
+              counterText: '',
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _openKeyPage,
+                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                  label: const Text('Get a key'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(_saving ? 'Saving…' : 'Save key'),
+                ),
+              ),
+            ],
           ),
         ],
       ),

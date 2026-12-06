@@ -134,7 +134,7 @@ export default function Organizations() {
       <div className="grid gap-6 xl:grid-cols-[300px_1fr]">
         <div className="space-y-4">
           <Card>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#9a96b5]">Create organization</h2>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#a3a3a3]">Create organization</h2>
             <form className="space-y-2" onSubmit={createOrg}>
               <input className={inputClass} required placeholder="Organization name" value={form.name}
                 onChange={(event) => setForm({ ...form, name: event.target.value })} />
@@ -144,19 +144,19 @@ export default function Organizations() {
             </form>
           </Card>
           <Card>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[#9a96b5]">Your organizations</h2>
+            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[#a3a3a3]">Your organizations</h2>
             {orgs.loading ? <Spinner /> : orgs.data?.length ? (
               <ul className="space-y-1">
                 {orgs.data.map((org) => (
                   <li key={org.id}>
-                    <button className={`w-full rounded-lg px-2 py-2 text-left ${selected === org.id ? 'bg-[#24244a]' : 'hover:bg-[#20203f]'}`} onClick={() => setSelected(org.id)}>
+                    <button className={`w-full rounded-lg px-2 py-2 text-left ${selected === org.id ? 'bg-[#303030]' : 'hover:bg-[#2f2f2f]'}`} onClick={() => setSelected(org.id)}>
                       <span className="block text-sm font-medium text-white">{org.name}</span>
-                      <span className="text-[11px] text-[#7f7a9c]">{org.role} · {org.member_count} member(s)</span>
+                      <span className="text-[11px] text-[#7a7a7a]">{org.role} · {org.member_count} member(s)</span>
                     </button>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-[#8f89ad]">No organizations yet.</p>}
+            ) : <p className="text-sm text-[#8f8f8f]">No organizations yet.</p>}
           </Card>
         </div>
 
@@ -165,7 +165,7 @@ export default function Organizations() {
             <div className="space-y-5">
               <Card>
                 <h2 className="text-lg font-semibold text-white">{detail.data.organization.name}</h2>
-                <p className="text-xs text-[#8f89ad]">/{detail.data.organization.slug} · your role: {detail.data.organization.role}</p>
+                <p className="text-xs text-[#8f8f8f]">/{detail.data.organization.slug} · your role: {detail.data.organization.role}</p>
                 {detail.data.analytics && (
                   <div className="mt-4 grid gap-3 sm:grid-cols-4">
                     {[
@@ -174,20 +174,20 @@ export default function Organizations() {
                       ['Completed', detail.data.analytics.completed_practice_sessions],
                       ['Evaluations', detail.data.analytics.interviewer_evaluations],
                     ].map(([label, value]) => (
-                      <div key={label} className="rounded-lg bg-[#181832] p-3"><p className="text-[11px] uppercase text-[#8f89ad]">{label}</p><p className="text-xl font-bold text-white">{value}</p></div>
+                      <div key={label} className="rounded-lg bg-[#242424] p-3"><p className="text-[11px] uppercase text-[#8f8f8f]">{label}</p><p className="text-xl font-bold text-white">{value}</p></div>
                     ))}
                   </div>
                 )}
-                {detail.data.analytics?.privacy_note && <p className="mt-3 text-xs text-[#7f7a9c]">{detail.data.analytics.privacy_note}</p>}
+                {detail.data.analytics?.privacy_note && <p className="mt-3 text-xs text-[#7a7a7a]">{detail.data.analytics.privacy_note}</p>}
               </Card>
 
               <Card>
                 <h2 className="mb-3 text-lg font-semibold text-white">Members</h2>
-                <ul className="divide-y divide-[#24244a]">
+                <ul className="divide-y divide-[#303030]">
                   {detail.data.members.map((member) => (
                     <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                      <span className="text-white">{member.display_name} <span className="text-xs text-[#7f7a9c]">{member.email}</span></span>
-                      <span className="text-xs uppercase text-indigo-200">{member.role}</span>
+                      <span className="text-white">{member.display_name} <span className="text-xs text-[#7a7a7a]">{member.email}</span></span>
+                      <span className="text-xs uppercase text-violet-200">{member.role}</span>
                     </li>
                   ))}
                 </ul>
@@ -206,13 +206,13 @@ export default function Organizations() {
                 {detail.data.templates.length ? (
                   <ul className="space-y-2">
                     {detail.data.templates.map((item) => (
-                      <li key={item.id} className="rounded-lg bg-[#181832] p-3 text-sm">
+                      <li key={item.id} className="rounded-lg bg-[#242424] p-3 text-sm">
                         <p className="font-medium text-white">{item.name}</p>
-                        <p className="text-xs text-[#8f89ad]">{item.role || 'Any role'} · {item.competencies.join(', ') || 'no competencies'}</p>
+                        <p className="text-xs text-[#8f8f8f]">{item.role || 'Any role'} · {item.competencies.join(', ') || 'no competencies'}</p>
                       </li>
                     ))}
                   </ul>
-                ) : <p className="text-sm text-[#8f89ad]">No templates yet.</p>}
+                ) : <p className="text-sm text-[#8f8f8f]">No templates yet.</p>}
                 <form className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]" onSubmit={createTemplate}>
                   <input className={inputClass} required placeholder="Template name" value={template.name}
                     onChange={(event) => setTemplate({ ...template, name: event.target.value })} />
@@ -229,12 +229,12 @@ export default function Organizations() {
                 {detail.data.questions.length ? (
                   <ul className="space-y-2">
                     {detail.data.questions.map((item) => (
-                      <li key={item.id} className="rounded-lg bg-[#181832] p-3 text-sm text-[#c7c2e0]">
-                        {item.question} <span className="text-xs text-[#7f7a9c]">({item.competency || 'general'})</span>
+                      <li key={item.id} className="rounded-lg bg-[#242424] p-3 text-sm text-[#d4d4d4]">
+                        {item.question} <span className="text-xs text-[#7a7a7a]">({item.competency || 'general'})</span>
                       </li>
                     ))}
                   </ul>
-                ) : <p className="text-sm text-[#8f89ad]">No questions yet.</p>}
+                ) : <p className="text-sm text-[#8f8f8f]">No questions yet.</p>}
                 <form className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_auto]" onSubmit={createQuestion}>
                   <input className={inputClass} required placeholder="Question" value={question.question}
                     onChange={(event) => setQuestion({ ...question, question: event.target.value })} />

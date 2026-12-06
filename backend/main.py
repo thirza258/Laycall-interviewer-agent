@@ -14,7 +14,6 @@ from app.api.endpoints import (
     answers,
     assessments,
     auth,
-    billing,
     career,
     coaching,
     coding,
@@ -53,18 +52,16 @@ async def lifespan(app: FastAPI):
 
 
 async def _bootstrap_defaults() -> None:
-    """Seed plans and prompt definitions without making startup brittle."""
+    """Seed prompt definitions without making startup brittle."""
     try:
         async with AsyncSessionLocal() as db:
             from app.ai.prompts.registry import PromptService
             from app.ai.settings import load_routing
-            from app.domains.billing.service import SubscriptionService
 
-            await SubscriptionService(db).ensure_plans()
             await PromptService(db).seed_defaults()
             await load_routing(db)
     except Exception as exc:
-        logger.warning("Could not seed default plans/prompts: %s", exc)
+        logger.warning("Could not seed default prompts: %s", exc)
 
 
 def _validate_production_configuration() -> None:
@@ -75,12 +72,24 @@ def _validate_production_configuration() -> None:
         "dev-only-secret-change-me", "replace-with-openssl-rand-hex-32",
         "changeme", "secret", "your-secret-key",
     }
-    if settings.SECRET_KEY in insecure_secrets or len(settings.SECRET_KEY) < 32             or settings.SECRET_KEY.lower().startswith(("change", "replace", "your-")):
+    if (
+        settings.SECRET_KEY in insecure_secrets
+        or len(settings.SECRET_KEY) < 32
+        or settings.SECRET_KEY.lower().startswith(("change", "replace", "your-"))
+    ):
         problems.append("SECRET_KEY must be a unique value of at least 32 characters.")
     if "*" in settings.ALLOWED_ORIGINS:
         problems.append("ALLOWED_ORIGINS must list explicit origins in production.")
     if settings.EMAIL_BACKEND == "smtp" and not settings.SMTP_HOST:
         problems.append("SMTP_HOST is required when EMAIL_BACKEND=smtp.")
+    try:
+        from app.core.security.ai_credentials import validate_encryption_keys
+
+        validate_encryption_keys(settings.AI_CREDENTIALS_ENCRYPTION_KEYS)
+    except ValueError:
+        problems.append(
+            "AI_CREDENTIALS_ENCRYPTION_KEYS must contain one or more valid Fernet keys."
+        )
     if problems:
         raise RuntimeError("Insecure production configuration: " + " ".join(problems))
     if settings.MINIO_PUBLIC_URL:
@@ -194,8 +203,6 @@ app.include_router(voice.router)
 app.include_router(career.router)
 app.include_router(assessments.router)
 app.include_router(organizations.router)
-app.include_router(billing.router)
-app.include_router(billing.admin_router)
 app.include_router(notifications.router)
 
 

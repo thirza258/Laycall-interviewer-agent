@@ -6,10 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class SecureTokenStore {
   SecureTokenStore({FlutterSecureStorage? storage})
     : _storage =
-          storage ??
-          const FlutterSecureStorage(
-            aOptions: AndroidOptions(encryptedSharedPreferences: true),
-          );
+          storage ?? const FlutterSecureStorage(aOptions: AndroidOptions());
 
   static const _accessKey = 'laycall.auth.access.v1';
   static const _refreshKey = 'laycall.auth.refresh.v1';

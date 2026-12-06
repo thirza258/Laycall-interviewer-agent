@@ -13,7 +13,6 @@ from app.core.security.permissions import get_interview_for_user, get_voice_sess
 from app.db.models.advanced import VoiceSession
 from app.db.models.identity import User
 from app.db.session import get_db
-from app.domains.billing.service import SubscriptionService
 from app.domains.voice.service import VoiceService
 from app.schemas.voice import (
     VoiceSegmentCreate,
@@ -56,7 +55,6 @@ async def create_session(payload: VoiceSessionCreate, request: Request,
                          user: User = Depends(require_verified_user)):
     if payload.interview_id is not None:
         await get_interview_for_user(db, payload.interview_id, user, request=request)
-    await SubscriptionService(db).check_feature(user.id, "voice")
     session = await VoiceService(db).create(user_id=user.id, interview_id=payload.interview_id)
     return _response(session)
 
@@ -98,7 +96,6 @@ async def append_transcript(session_id: str, payload: VoiceSegmentCreate, reques
                             db: AsyncSession = Depends(get_db),
                             user: User = Depends(require_verified_user)):
     session = await get_voice_session_for_user(db, session_id, user, request=request)
-    await SubscriptionService(db).check_quota(user.id, "voice_minutes_per_month")
     session = await VoiceService(db).append_segment(session, payload.model_dump())
     if payload.duration_seconds:
         await record_usage(db, user_id=user.id, kind="voice_minutes",

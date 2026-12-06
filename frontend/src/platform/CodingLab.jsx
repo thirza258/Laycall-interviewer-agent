@@ -27,7 +27,7 @@ function TestResults({ result }) {
           </div>
           {test.error && <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-red-200">{test.error}</pre>}
           {!test.passed && test.expected_output != null && (
-            <div className="mt-1 grid gap-1 text-[#c7c2e0]">
+            <div className="mt-1 grid gap-1 text-[#d4d4d4]">
               <span>Expected: <code>{test.expected_output || '(empty)'}</code></span>
               <span>Actual: <code>{test.actual_output || '(empty)'}</code></span>
             </div>
@@ -127,7 +127,7 @@ export default function CodingLab() {
       <div className="grid gap-6 xl:grid-cols-[280px_1fr]">
         <div className="space-y-4">
           <Card>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#9a96b5]">New challenge</h2>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#a3a3a3]">New challenge</h2>
             <form className="space-y-3" onSubmit={create}>
               <select className={inputClass} aria-label="Language" value={form.language}
                 onChange={(event) => setForm({ ...form, language: event.target.value })}>
@@ -143,19 +143,19 @@ export default function CodingLab() {
             </form>
           </Card>
           <Card>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#9a96b5]">Sessions</h2>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#a3a3a3]">Sessions</h2>
             {sessions.loading ? <Spinner /> : sessions.data?.items?.length ? (
               <ul className="space-y-1">
                 {sessions.data.items.map((item) => (
                   <li key={item.id}>
-                    <button className="w-full rounded-lg px-2 py-2 text-left text-sm text-[#c7c2e0] hover:bg-[#20203f]" onClick={() => open(item)}>
+                    <button className="w-full rounded-lg px-2 py-2 text-left text-sm text-[#d4d4d4] hover:bg-[#2f2f2f]" onClick={() => open(item)}>
                       <span className="block truncate font-medium">{item.title || 'Coding challenge'}</span>
-                      <span className="text-[11px] text-[#7f7a9c]">{item.language} · {formatDate(item.created_at)}</span>
+                      <span className="text-[11px] text-[#7a7a7a]">{item.language} · {formatDate(item.created_at)}</span>
                     </button>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-[#8f89ad]">No sessions yet.</p>}
+            ) : <p className="text-sm text-[#8f8f8f]">No sessions yet.</p>}
           </Card>
         </div>
 
@@ -166,26 +166,26 @@ export default function CodingLab() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-semibold text-white">{session.title}</h2>
-                    <p className="text-xs text-[#8f89ad]">{session.language} · {session.difficulty} · {session.role}</p>
+                    <p className="text-xs text-[#8f8f8f]">{session.language} · {session.difficulty} · {session.role}</p>
                   </div>
                   <Status status={session.status} />
                 </div>
-                <p className="mt-3 whitespace-pre-wrap text-sm text-[#c7c2e0]">{session.problem_statement}</p>
+                <p className="mt-3 whitespace-pre-wrap text-sm text-[#d4d4d4]">{session.problem_statement}</p>
                 {session.examples?.length > 0 && (
-                  <div className="mt-3 rounded-lg bg-[#0e0e1f] p-3">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#8f89ad]">Examples</p>
-                    <pre className="mt-1 whitespace-pre-wrap text-xs text-[#b9b4d0]">{session.examples.join('\n\n')}</pre>
+                  <div className="mt-3 rounded-lg bg-[#161616] p-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#8f8f8f]">Examples</p>
+                    <pre className="mt-1 whitespace-pre-wrap text-xs text-[#b5b5b5]">{session.examples.join('\n\n')}</pre>
                   </div>
                 )}
                 {session.constraints?.length > 0 && (
-                  <ul className="mt-3 list-disc pl-5 text-xs text-[#9a96b5]">{session.constraints.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                  <ul className="mt-3 list-disc pl-5 text-xs text-[#a3a3a3]">{session.constraints.map((item, index) => <li key={index}>{item}</li>)}</ul>
                 )}
                 {session.sample_tests?.length > 0 && (
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-xs text-indigo-300">Visible sample tests</summary>
+                    <summary className="cursor-pointer text-xs text-violet-300">Visible sample tests</summary>
                     <div className="mt-2 space-y-2">
                       {session.sample_tests.map((test, index) => (
-                        <pre key={index} className="whitespace-pre-wrap rounded bg-[#0e0e1f] p-2 text-xs text-[#b9b4d0]">
+                        <pre key={index} className="whitespace-pre-wrap rounded bg-[#161616] p-2 text-xs text-[#b5b5b5]">
                           {test.name}: input {test.input || '(empty)'} → {test.expected_output}
                         </pre>
                       ))}
@@ -195,7 +195,7 @@ export default function CodingLab() {
               </Card>
 
               <Card className="overflow-hidden p-0">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#24244a] px-4 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#303030] px-4 py-2">
                   <span className="text-sm font-semibold text-white">Solution</span>
                   <div className="flex flex-wrap gap-2">
                     <button className={ghostButtonClass} onClick={save} disabled={busy || session.status === 'completed'}>Save</button>
@@ -217,14 +217,14 @@ export default function CodingLab() {
 
               <Card>
                 <h3 className="text-sm font-semibold text-white">Execution</h3>
-                {runResult ? <TestResults result={runResult} /> : <p className="mt-1 text-xs text-[#8f89ad]">Run the visible samples to check your solution. Submissions also run hidden tests.</p>}
+                {runResult ? <TestResults result={runResult} /> : <p className="mt-1 text-xs text-[#8f8f8f]">Run the visible samples to check your solution. Submissions also run hidden tests.</p>}
                 {submission && (
-                  <div className="mt-4 rounded-lg bg-[#141c35] p-4">
+                  <div className="mt-4 rounded-lg bg-[#242424] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-semibold text-white">Evaluation</p>
-                      <span className="text-lg font-bold text-indigo-200">{submission.evaluation?.overall_score}/100</span>
+                      <span className="text-lg font-bold text-violet-200">{submission.evaluation?.overall_score}/100</span>
                     </div>
-                    <p className="mt-1 text-sm text-[#c7c2e0]">{submission.evaluation?.verdict}</p>
+                    <p className="mt-1 text-sm text-[#d4d4d4]">{submission.evaluation?.verdict}</p>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {[
                         ['Correctness', submission.evaluation?.correctness_score],
@@ -233,13 +233,13 @@ export default function CodingLab() {
                         ['Readability', submission.evaluation?.readability_score],
                         ['Maintainability', submission.evaluation?.maintainability_score],
                         ['Algorithm', submission.evaluation?.algorithm_score],
-                      ].map(([label, value]) => <p key={label} className="text-xs text-[#9a96b5]">{label}: <span className="text-white">{value}/10</span></p>)}
+                      ].map(([label, value]) => <p key={label} className="text-xs text-[#a3a3a3]">{label}: <span className="text-white">{value}/10</span></p>)}
                     </div>
                     {submission.evaluation?.time_complexity && (
-                      <p className="mt-2 text-xs text-[#9a96b5]">Time {submission.evaluation.time_complexity} · Space {submission.evaluation.space_complexity}</p>
+                      <p className="mt-2 text-xs text-[#a3a3a3]">Time {submission.evaluation.time_complexity} · Space {submission.evaluation.space_complexity}</p>
                     )}
                     {submission.evaluation?.improvements?.length > 0 && (
-                      <ul className="mt-3 list-disc pl-5 text-xs text-[#b9b4d0]">{submission.evaluation.improvements.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                      <ul className="mt-3 list-disc pl-5 text-xs text-[#b5b5b5]">{submission.evaluation.improvements.map((item, index) => <li key={index}>{item}</li>)}</ul>
                     )}
                     <TestResults result={{ results: submission.tests }} />
                   </div>

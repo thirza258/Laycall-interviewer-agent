@@ -8,7 +8,7 @@ class AppConfig {
   AppConfig._();
 
   static const String productionBaseUrl = 'https://interview.nevatal.id';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.1.0';
   static const String privacyUrl = 'https://interview.nevatal.id/privacy';
   static const String termsUrl = 'https://interview.nevatal.id/terms';
 

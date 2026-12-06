@@ -15,6 +15,13 @@ from app.ai.prompts.defaults import BUILTIN_PROMPTS
 from app.ai.prompts.registry import PromptService
 from app.ai.providers.registry import configured_providers, get_provider
 from app.core.errors import ValidationAppError
+from app.core.security.ai_credentials import (
+    InvalidAICredential,
+    decrypt_openrouter_key,
+    encrypt_openrouter_key,
+    mask_openrouter_key,
+)
+from app.core.security.audit import record_audit
 from app.core.security.deps import require_admin, require_verified_user
 from app.db.models.ai import LLMTrace, PromptTemplate
 from app.db.models.identity import User
@@ -30,6 +37,10 @@ class AIPreferencesUpdate(BaseModel):
     mode: str | None = Field(default=None, pattern="^(balanced|cost|quality|latency)$")
     default_model: str | None = None
     preferred_provider: str | None = None
+
+
+class OpenRouterKeyUpdate(BaseModel):
+    api_key: str = Field(min_length=16, max_length=520)
 
 
 class AISettingsUpdate(BaseModel):
@@ -112,6 +123,63 @@ async def update_preferences(payload: AIPreferencesUpdate, db: AsyncSession = De
     user.profile.ai_preferences = preferences
     await db.commit()
     return {"preferences": preferences}
+
+
+def _openrouter_key_status(user: User) -> dict:
+    from app.core.config import get_settings
+
+    profile = user.profile
+    encrypted = profile.openrouter_api_key_encrypted if profile else None
+    decrypted = decrypt_openrouter_key(encrypted)
+    settings = get_settings()
+    server_key = settings.OPENROUTER_API_KEY
+    return {
+        "configured": decrypted is not None,
+        "masked_key": mask_openrouter_key(decrypted) if decrypted else None,
+        "server_fallback_available": bool(
+            server_key and server_key != "your_default_api_key"
+        ),
+    }
+
+
+@router.get("/openrouter-key")
+async def get_openrouter_key(user: User = Depends(require_verified_user)):
+    """Return only key metadata — the credential itself is never echoed."""
+    return _openrouter_key_status(user)
+
+
+@router.put("/openrouter-key")
+async def save_openrouter_key(
+    payload: OpenRouterKeyUpdate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_verified_user),
+):
+    if user.profile is None:
+        from app.db.models.identity import UserProfile
+        user.profile = UserProfile(user_id=user.id)
+        db.add(user.profile)
+    try:
+        encrypted = encrypt_openrouter_key(payload.api_key)
+    except InvalidAICredential as exc:
+        raise ValidationAppError(str(exc)) from exc
+    user.profile.openrouter_api_key_encrypted = encrypted
+    await record_audit(db, action="user.openrouter_key.updated", user_id=user.id)
+    await db.commit()
+    await db.refresh(user)
+    return _openrouter_key_status(user)
+
+
+@router.delete("/openrouter-key")
+async def delete_openrouter_key(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_verified_user),
+):
+    if user.profile is not None:
+        user.profile.openrouter_api_key_encrypted = None
+    await record_audit(db, action="user.openrouter_key.removed", user_id=user.id)
+    await db.commit()
+    await db.refresh(user)
+    return _openrouter_key_status(user)
 
 
 @admin_router.get("/ai/settings")

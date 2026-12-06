@@ -92,6 +92,8 @@ class UserProfile(Base):
         default=lambda: {"mode": "balanced", "default_model": None, "preferred_provider": None},
         nullable=False,
     )
+    # Optional user-owned OpenRouter credential, encrypted before storage.
+    openrouter_api_key_encrypted: Mapped[str | None] = mapped_column(Text)
     onboarding_completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(

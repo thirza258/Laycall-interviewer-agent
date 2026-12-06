@@ -183,7 +183,7 @@ export default function SystemDesign() {
       <div className="grid gap-6 xl:grid-cols-[300px_1fr]">
         <div className="space-y-4">
           <Card>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#9a96b5]">New design</h2>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#a3a3a3]">New design</h2>
             <form className="space-y-3" onSubmit={create}>
               <textarea className={inputClass} rows={3} required minLength={10} placeholder="Design a URL shortener for 100M links…"
                 value={form.problem} onChange={(event) => setForm({ ...form, problem: event.target.value })} />
@@ -193,19 +193,19 @@ export default function SystemDesign() {
             </form>
           </Card>
           <Card>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[#9a96b5]">Sessions</h2>
+            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[#a3a3a3]">Sessions</h2>
             {sessions.loading ? <Spinner /> : sessions.data?.items?.length ? (
               <ul className="space-y-2">
                 {sessions.data.items.map((item) => (
                   <li key={item.id}>
-                    <button className="w-full rounded-lg px-2 py-2 text-left hover:bg-[#20203f]" onClick={() => open(item)}>
+                    <button className="w-full rounded-lg px-2 py-2 text-left hover:bg-[#2f2f2f]" onClick={() => open(item)}>
                       <span className="block truncate text-sm text-white">{item.problem}</span>
-                      <span className="text-[11px] text-[#7f7a9c]">{formatDate(item.created_at)} {item.score != null ? `· ${item.score}/100` : ''}</span>
+                      <span className="text-[11px] text-[#7a7a7a]">{formatDate(item.created_at)} {item.score != null ? `· ${item.score}/100` : ''}</span>
                     </button>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-[#8f89ad]">No designs yet.</p>}
+            ) : <p className="text-sm text-[#8f8f8f]">No designs yet.</p>}
           </Card>
         </div>
 
@@ -216,7 +216,7 @@ export default function SystemDesign() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-semibold text-white">{session.problem}</h2>
-                    <p className="text-xs text-[#8f89ad]">{session.role || 'System design'} · {formatDate(session.created_at)}</p>
+                    <p className="text-xs text-[#8f8f8f]">{session.role || 'System design'} · {formatDate(session.created_at)}</p>
                   </div>
                   <Status status={session.status} />
                 </div>
@@ -224,14 +224,14 @@ export default function SystemDesign() {
                   {PALETTE.map(([type, label]) => (
                     <button key={type} className={ghostButtonClass} onClick={() => addNode(type)}>{label}</button>
                   ))}
-                  <button className={`${ghostButtonClass} ${connectFrom ? 'border-indigo-400 text-indigo-200' : ''}`}
+                  <button className={`${ghostButtonClass} ${connectFrom ? 'border-violet-400 text-violet-200' : ''}`}
                     onClick={() => setConnectFrom(connectFrom ? null : selected)} disabled={!selected}>
                     {connectFrom ? 'Select target…' : 'Connect from selected'}
                   </button>
                 </div>
               </Card>
 
-              <div ref={canvas} className="relative h-[520px] overflow-hidden rounded-xl border border-[#24244a] bg-[#0c0c1c]"
+              <div ref={canvas} className="relative h-[520px] overflow-hidden rounded-xl border border-[#303030] bg-[#111111]"
                 onPointerMove={onPointerMove} onPointerUp={() => setDrag(null)} onPointerLeave={() => setDrag(null)}>
                 <svg className="pointer-events-none absolute inset-0 h-full w-full">
                   <defs>
@@ -251,23 +251,23 @@ export default function SystemDesign() {
                 </svg>
                 {diagram.nodes.map((node) => (
                   <div key={node.id} role="button" tabIndex={0}
-                    className={`absolute w-[120px] cursor-grab rounded-lg border px-3 py-2 text-center text-xs font-semibold text-white shadow-lg ${selected === node.id ? 'border-indigo-300 ring-2 ring-indigo-500/40' : 'border-[#3a3a64]'}`}
+                    className={`absolute w-[120px] cursor-grab rounded-lg border px-3 py-2 text-center text-xs font-semibold text-white shadow-lg ${selected === node.id ? 'border-violet-300 ring-2 ring-violet-500/40' : 'border-[#404040]'}`}
                     style={{ left: node.x, top: node.y, background: COLORS[node.type] }}
                     onPointerDown={(event) => onPointerDown(event, node)}
                     onKeyDown={(event) => { if (event.key === 'Enter') setSelected(node.id); }}>
                     {node.label}
                   </div>
                 ))}
-                {diagram.nodes.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-sm text-[#6f6a8e]">Add components from the palette above.</p>}
+                {diagram.nodes.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-sm text-[#707070]">Add components from the palette above.</p>}
               </div>
 
               {current && (
                 <Card>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <label className="text-sm text-[#cfcbe4]">Label
+                    <label className="text-sm text-[#d4d4d4]">Label
                       <input className={`${inputClass} mt-1`} value={current.label} onChange={(event) => updateSelected({ label: event.target.value })} />
                     </label>
-                    <label className="text-sm text-[#cfcbe4]">Description
+                    <label className="text-sm text-[#d4d4d4]">Description
                       <input className={`${inputClass} mt-1`} value={current.description || ''} onChange={(event) => updateSelected({ description: event.target.value })} />
                     </label>
                   </div>
@@ -285,9 +285,9 @@ export default function SystemDesign() {
 
               {question && (
                 <Card>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-indigo-300">Next question</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-violet-300">Next question</p>
                   <p className="mt-1 text-sm text-white">{question.question}</p>
-                  {question.rationale && <p className="mt-1 text-xs text-[#8f89ad]">{question.rationale}</p>}
+                  {question.rationale && <p className="mt-1 text-xs text-[#8f8f8f]">{question.rationale}</p>}
                 </Card>
               )}
 
@@ -295,25 +295,25 @@ export default function SystemDesign() {
                 <Card>
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-white">Design review</h3>
-                    <span className="text-2xl font-bold text-indigo-200">{analysis.score}/100</span>
+                    <span className="text-2xl font-bold text-violet-200">{analysis.score}/100</span>
                   </div>
                   {analysis.assumptions?.length > 0 && (
-                    <p className="mt-2 text-xs text-[#9a96b5]">Assumptions: {analysis.assumptions.join(' · ')}</p>
+                    <p className="mt-2 text-xs text-[#a3a3a3]">Assumptions: {analysis.assumptions.join(' · ')}</p>
                   )}
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
                     {['strengths', 'weaknesses', 'missing_components', 'bottlenecks', 'failure_scenarios', 'improvements', 'alternatives'].map((key) => (
                       analysis[key]?.length > 0 && (
-                        <div key={key} className="rounded-lg bg-[#181832] p-3">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-[#9a96b5]">{key.replaceAll('_', ' ')}</p>
-                          <ul className="mt-1 list-disc pl-4 text-xs text-[#c7c2e0]">{analysis[key].map((item, index) => <li key={index}>{item}</li>)}</ul>
+                        <div key={key} className="rounded-lg bg-[#242424] p-3">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[#a3a3a3]">{key.replaceAll('_', ' ')}</p>
+                          <ul className="mt-1 list-disc pl-4 text-xs text-[#d4d4d4]">{analysis[key].map((item, index) => <li key={index}>{item}</li>)}</ul>
                         </div>
                       )
                     ))}
                   </div>
                   {analysis.follow_up_questions?.length > 0 && (
                     <div className="mt-4">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-300">Follow-ups to prepare</p>
-                      <ul className="mt-1 list-disc pl-5 text-sm text-[#c7c2e0]">{analysis.follow_up_questions.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-violet-300">Follow-ups to prepare</p>
+                      <ul className="mt-1 list-disc pl-5 text-sm text-[#d4d4d4]">{analysis.follow_up_questions.map((item, index) => <li key={index}>{item}</li>)}</ul>
                     </div>
                   )}
                 </Card>

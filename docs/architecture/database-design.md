@@ -7,10 +7,10 @@ Migrations: `backend/alembic/versions/`. The platform migration is
 
 | Table | Purpose |
 |---|---|
-| `users` | Account, email verification, role flags |
-| `user_profiles` | Professional profile, notification preferences, AI preferences |
+| `users` | Account, role flags |
+| `user_profiles` | Professional profile, notification preferences, AI preferences, encrypted optional OpenRouter key |
 | `user_sessions` | Hashed rotating refresh tokens, family ID, revocation |
-| `one_time_tokens` | Hashed single-use email verification/reset/email-change/OAuth-exchange tokens |
+| `one_time_tokens` | Hashed single-use password-reset/email-change/OAuth-exchange tokens |
 | `oauth_accounts` | External identity links |
 | `audit_logs` | Security-sensitive activity; no private content |
 | `device_tokens` | FCM registrations |
@@ -55,9 +55,11 @@ Migrations: `backend/alembic/versions/`. The platform migration is
 `interview_templates`, `question_library`, `competency_frameworks`,
 `interviewer_evaluations`.
 
-## Commercial controls (no payment provider)
+## Operational accounting
 
-`subscription_plans`, `subscriptions`, `usage_events`.
+`usage_events` remains for AI token/cost accounting. The former
+`subscription_plans` and `subscriptions` tables were dropped in migration
+`f3c8a1d6b742`; no plan data is read or enforced.
 
 ## Data rules
 

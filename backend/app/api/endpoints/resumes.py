@@ -19,7 +19,6 @@ from app.db.models.resume import Resume
 from app.db.session import get_db
 from app.llm.client import OpenRouterClient, get_openrouter_client
 from app.schemas.resume import ResumeResponse, ResumeUploadResponse
-from app.domains.billing.service import SubscriptionService
 from app.services.interview_orchestration import InterviewOrchestrationService
 from app.services.resume_parser import extract_resume_text_from_bytes
 from app.storage.storage import (
@@ -91,7 +90,6 @@ async def upload_resume(
             detail="No readable text was found in this resume. Upload a PDF with selectable text, a DOCX, or a UTF-8 TXT file.",
         )
 
-    await SubscriptionService(db).check_storage(user.id, len(content))
     try:
         object_name, _ = upload_to_minio(
             file_bytes=content,

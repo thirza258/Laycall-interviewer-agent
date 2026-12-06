@@ -81,11 +81,22 @@ class JobService:
         job.progress = 5
         await self.db.commit()
 
-        from app.core.security.context import set_request_context
+        from app.core.security.context import openrouter_api_key_var, set_request_context
 
         set_request_context(user_id=job.user_id, job_id=job.id,
                            interview_id=job.payload.get("interview_id"))
         try:
+            from app.core.security.ai_credentials import decrypt_openrouter_key
+            from app.db.models.identity import UserProfile
+
+            profile = (await self.db.execute(
+                select(UserProfile).where(UserProfile.user_id == job.user_id)
+            )).scalar_one_or_none()
+            user_key = decrypt_openrouter_key(
+                profile.openrouter_api_key_encrypted if profile else None
+            )
+            if user_key:
+                openrouter_api_key_var.set(user_key)
             result = await handler(self.db, job.payload, job)
             job.status = JobStatus.COMPLETED.value
             job.result = result or {}

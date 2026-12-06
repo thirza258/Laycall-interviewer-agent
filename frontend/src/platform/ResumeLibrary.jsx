@@ -69,7 +69,7 @@ export default function ResumeLibrary() {
             <Card key={resume.id} className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-semibold text-white">{resume.filename || `Resume #${resume.id}`}</p>
-                <p className="mt-1 text-xs text-[#8f89ad]">
+                <p className="mt-1 text-xs text-[#8f8f8f]">
                   {formatDate(resume.created_at)} · {resume.size_bytes ? `${Math.ceil(resume.size_bytes / 1024)} KB` : 'size unknown'}
                   {resume.interview_id ? ` · interview #${resume.interview_id}` : ' · standalone'}
                 </p>

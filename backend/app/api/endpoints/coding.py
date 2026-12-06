@@ -11,7 +11,6 @@ from app.core.security.permissions import get_coding_session_for_user, get_inter
 from app.db.models.advanced import CodingSession
 from app.db.models.identity import User
 from app.db.session import get_db
-from app.domains.billing.service import SubscriptionService
 from app.domains.coding.sandbox import SandboxRejected, SandboxUnavailable
 from app.domains.coding.service import CodingService, public_challenge
 from app.llm.client import OpenRouterClient, get_openrouter_client
@@ -32,7 +31,6 @@ async def create_session(payload: CodingSessionCreate, request: Request,
                          llm: OpenRouterClient = Depends(get_openrouter_client)):
     if payload.interview_id is not None:
         await get_interview_for_user(db, payload.interview_id, user, request=request)
-    await SubscriptionService(db).check_feature(user.id, "coding")
     try:
         session = await CodingService(db, llm).create_session(
             user_id=user.id, language=payload.language, role=payload.role,
@@ -88,7 +86,6 @@ async def execute_code(session_id: str, payload: CodingExecuteRequest, request: 
                        user: User = Depends(require_verified_user),
                        llm: OpenRouterClient = Depends(get_openrouter_client)):
     session = await get_coding_session_for_user(db, session_id, user, request=request)
-    await SubscriptionService(db).check_quota(user.id, "coding_executions_per_month")
     try:
         return await CodingService(db, llm).execute(session, payload.code, payload.custom_input)
     except SandboxUnavailable as exc:
@@ -103,7 +100,6 @@ async def submit_solution(session_id: str, payload: CodingSubmitRequest, request
                           user: User = Depends(require_verified_user),
                           llm: OpenRouterClient = Depends(get_openrouter_client)):
     session = await get_coding_session_for_user(db, session_id, user, request=request)
-    await SubscriptionService(db).check_quota(user.id, "coding_executions_per_month")
     try:
         result = await CodingService(db, llm).submit(session, payload.code, payload.explanation)
     except SandboxUnavailable as exc:

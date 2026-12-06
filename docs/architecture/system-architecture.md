@@ -25,7 +25,7 @@ backend/app/
 ├── api/endpoints/        auth, users, resumes, interviews, adaptive, answers,
 │                         hr_interviews, jobs, ai, coaching, performance, coding,
 │                         system_design, voice, career, assessments,
-│                         organizations, billing, notifications
+│                         organizations, notifications
 ├── core/security/        passwords, tokens, deps, permissions, rate limits,
 │                         email, audit, request context
 ├── ai/
@@ -35,7 +35,7 @@ backend/app/
 │   └── tracing/          one metadata-only trace per call
 ├── domains/              identity, interviews, coding, system_design, voice,
 │                         coaching, performance, career, assessments,
-│                         organizations, billing
+│                         organizations
 ├── services/             jobs, metering, notifications, existing interview pipeline
 ├── workers/              Redis worker loop
 ├── db/models/            46 tables
@@ -76,7 +76,7 @@ backend/app/
 ## Scaling
 
 API, workers, audio processing and coding execution can scale independently.
-Worker concurrency is not tied to API concurrency. Quotas, rate limits and job
-attempt limits bound expensive work. No Kubernetes or per-domain databases were
+Worker concurrency is not tied to API concurrency. Rate limits, per-user AI
+keys, and job attempt limits bound expensive work. No Kubernetes or per-domain databases were
 introduced; a modular monolith with independent workers is sufficient for the
 current roadmap.

@@ -62,7 +62,7 @@ class Settings(BaseSettings):
 
     LOGIN_RATE_LIMIT_ATTEMPTS: int = 5
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 900
-    REQUIRE_EMAIL_VERIFICATION: bool = True
+    REQUIRE_EMAIL_VERIFICATION: bool = False
     AUTO_VERIFY_EMAIL_IN_DEVELOPMENT: bool = True
 
     EMAIL_BACKEND: str = "console"  # console | smtp | memory
@@ -76,6 +76,14 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str | None = None
     GOOGLE_CLIENT_SECRET: str | None = None
     GOOGLE_REDIRECT_URI: str | None = None
+
+    # ------------------------------------------------------------------
+    # Per-user AI credentials
+    # ------------------------------------------------------------------
+    # Comma-separated Fernet keys. The first key encrypts new credentials;
+    # all listed keys decrypt, enabling rotation without invalidating saved
+    # user keys. Required in production.
+    AI_CREDENTIALS_ENCRYPTION_KEYS: str = ""
 
     # ------------------------------------------------------------------
     # LLM providers
@@ -163,12 +171,6 @@ class Settings(BaseSettings):
     PUSH_NOTIFICATIONS_ENABLED: bool = False
     FCM_PROJECT_ID: str | None = None
     FCM_CREDENTIALS_JSON: str | None = None
-
-    # ------------------------------------------------------------------
-    # Plans / entitlements (payment provider intentionally not integrated)
-    # ------------------------------------------------------------------
-    DEFAULT_PLAN_SLUG: str = "free"
-    SUBSCRIPTIONS_ENFORCED: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",

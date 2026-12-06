@@ -18,7 +18,7 @@ class AppLogo extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppTheme.brand, AppTheme.brandDeep, Color(0xFF9F7BFF)],
+          colors: [Color(0xFF686868), Color(0xFF262626), Color(0xFF4A4A4A)],
         ),
         borderRadius: BorderRadius.circular(size * 0.3),
         boxShadow: [
@@ -128,7 +128,7 @@ class SurfaceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color:
             backgroundColor ??
-            (isDark ? const Color(0xFF151A2E) : Colors.white),
+            (isDark ? const Color(0xFF1B1B1B) : Colors.white),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: borderColor ?? scheme.outlineVariant.withValues(alpha: 0.7),
@@ -171,7 +171,7 @@ class GradientHeroCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF4938D8), Color(0xFF725BFF), Color(0xFF3A2EB7)],
+          colors: [Color(0xFF303030), Color(0xFF171717), Color(0xFF404040)],
         ),
         borderRadius: BorderRadius.circular(28),
       ),

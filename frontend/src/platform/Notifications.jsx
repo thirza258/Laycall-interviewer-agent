@@ -45,16 +45,16 @@ export default function Notifications() {
         <Card>
           <h2 className="mb-3 text-lg font-semibold text-white">Inbox</h2>
           {list.data.items.length === 0 ? <Empty>No notifications yet.</Empty> : (
-            <ul className="divide-y divide-[#24244a]">
+            <ul className="divide-y divide-[#303030]">
               {list.data.items.map((item) => (
                 <li key={item.id} className={`py-3 ${item.read ? 'opacity-70' : ''}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <p className="text-sm font-semibold text-white">{item.title}</p>
-                    <span className="text-[11px] text-[#7f7a9c]">{formatDate(item.created_at, true)}</span>
+                    <span className="text-[11px] text-[#7a7a7a]">{formatDate(item.created_at, true)}</span>
                   </div>
-                  <p className="mt-1 text-sm text-[#9a96b5]">{item.body}</p>
+                  <p className="mt-1 text-sm text-[#a3a3a3]">{item.body}</p>
                   {!item.read && (
-                    <button className="mt-1 text-[11px] text-indigo-300" onClick={async () => { await api.markNotificationRead(item.id); list.reload(); }}>Mark read</button>
+                    <button className="mt-1 text-[11px] text-violet-300" onClick={async () => { await api.markNotificationRead(item.id); list.reload(); }}>Mark read</button>
                   )}
                 </li>
               ))}
@@ -63,7 +63,7 @@ export default function Notifications() {
         </Card>
         <Card>
           <h2 className="mb-3 text-lg font-semibold text-white">Preferences</h2>
-          <p className="mb-3 text-xs text-[#8f89ad]">Security alerts cannot be disabled. Sensitive details are never shown on the lock screen.</p>
+          <p className="mb-3 text-xs text-[#8f8f8f]">Security alerts cannot be disabled. Sensitive details are never shown on the lock screen.</p>
           <div className="space-y-2">
             {[
               ['interview_reminders', 'Interview reminders'],
@@ -71,12 +71,12 @@ export default function Notifications() {
               ['evaluation_complete', 'Evaluation and report completion'],
               ['milestones', 'Skill development milestones'],
             ].map(([key, label]) => (
-              <label key={key} className="flex items-center justify-between rounded-lg bg-[#181832] px-3 py-2 text-sm text-[#c7c2e0]">
+              <label key={key} className="flex items-center justify-between rounded-lg bg-[#242424] px-3 py-2 text-sm text-[#d4d4d4]">
                 {label}
                 <input type="checkbox" checked={preferences[key] !== false} onChange={() => toggle(key)} />
               </label>
             ))}
-            <label className="flex items-center justify-between rounded-lg bg-[#181832] px-3 py-2 text-sm text-[#c7c2e0]">
+            <label className="flex items-center justify-between rounded-lg bg-[#242424] px-3 py-2 text-sm text-[#d4d4d4]">
               Show sensitive detail on lock screen
               <input type="checkbox" checked={Boolean(preferences.lock_screen_detail)} onChange={() => toggle('lock_screen_detail')} />
             </label>

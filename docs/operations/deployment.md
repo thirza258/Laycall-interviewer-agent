@@ -7,7 +7,7 @@
 - Redis 7 (compose provides one)
 - Private MinIO/S3 bucket (compose provides one or reuses decalove-minio)
 - Outbound HTTPS to the configured LLM provider(s)
-- An SMTP provider for production email verification/reset
+- An SMTP provider for password-reset and email-change messages
 - A strong `SECRET_KEY`
 
 ## First deploy
@@ -33,19 +33,22 @@ uvicorn. The worker waits for a healthy API.
 
 - `SECRET_KEY`: `openssl rand -hex 32`. Startup aborts in production if it is a
   placeholder or under 32 characters.
+- `AI_CREDENTIALS_ENCRYPTION_KEYS`: one or more comma-separated Fernet keys,
+  newest first. Required in production. Generate one with
+  `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+  Rotate by prepending a new key and retaining the old keys until credentials
+  are re-saved.
 - `COOKIE_SECURE=True` is required behind HTTPS. Local HTTP compose defaults it
   to `False`; do not copy that to production.
 - `ALLOWED_ORIGINS` is a JSON array of exact browser origins.
 - `EMAIL_BACKEND=smtp` requires `SMTP_HOST`; `console` logs links and is for
-  development only. With the default `REQUIRE_EMAIL_VERIFICATION=True`, either
-  configure SMTP or set it to `False` for a local evaluation.
-- `REQUIRE_EMAIL_VERIFICATION=True` in production.
+  development only. Accounts are immediately active; email verification is not a
+  requirement for any feature. SMTP is only needed for password-reset and
+  email-change links.
 - `OPENROUTER_FREE_ONLY=False` respects the configured model.
   `OPENROUTER_FALLBACK_TO_FREE=True` keeps the shuffled free fallback when the
   key/model fails.
 - `JOBS_INLINE=False` with a running worker in production.
-- `SUBSCRIPTIONS_ENFORCED=True`; assign plans through the admin endpoint until a
-  verified billing webhook exists.
 
 ## Administrator access
 

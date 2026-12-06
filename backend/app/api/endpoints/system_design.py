@@ -11,7 +11,6 @@ from app.core.security.permissions import get_interview_for_user, get_system_des
 from app.db.models.advanced import SystemDesignSession
 from app.db.models.identity import User
 from app.db.session import get_db
-from app.domains.billing.service import SubscriptionService
 from app.domains.system_design.service import SystemDesignService
 from app.llm.client import OpenRouterClient, get_openrouter_client
 from app.schemas.system_design import (
@@ -43,7 +42,6 @@ async def create_session(payload: SystemDesignSessionCreate, request: Request,
                          user: User = Depends(require_verified_user)):
     if payload.interview_id is not None:
         await get_interview_for_user(db, payload.interview_id, user, request=request)
-    await SubscriptionService(db).check_feature(user.id, "system_design")
     session = await SystemDesignService(db).create(
         user_id=user.id, problem=payload.problem, role=payload.role,
         interview_id=payload.interview_id,

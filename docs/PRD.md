@@ -27,11 +27,10 @@ evidence-based feedback → personalised learning → measured improvement.
 | 3. AI intelligence | Adaptive follow-up questions, difficulty reasons, competency coverage, evidence-based competency evaluations with confidence and missing evidence, AI career coach and learning plans, longitudinal performance analytics and milestones |
 | 4. Advanced experiences | Monaco coding editor with isolated Docker execution, system-design canvas with AI review and progressive questions, voice practice using device speech recognition and TTS with consent-controlled audio, fictional candidate simulation with interviewer evaluation |
 | 5. Mobile | Flutter Android client retained and extended: Keystore-backed tokens, login/registration, automatic refresh, authenticated API client, history sync, existing offline learning and voice support |
-| 6. Career platform | Career roadmaps, reviewed skill-assessment bank, HR workspace (templates, question library, competency frameworks, interviewer development), organizations with five roles and tenant isolation, individual/organisation analytics, plans, entitlements, quotas and usage metering |
+| 6. Career platform | Career roadmaps, reviewed skill-assessment bank, HR workspace (templates, question library, competency frameworks, interviewer development), organizations with five roles and tenant isolation, and individual/organisation analytics |
 
-Payment processing is deliberately **not** integrated. Plans, quotas and
-entitlements are enforced server-side; plan assignment is currently an
-administrator action and is designed to accept a future verified billing webhook.
+The product is free for every account. There are no paid plans, entitlements or
+usage quotas. Users may optionally provide their own encrypted OpenRouter API key.
 
 ## 3. Product principles
 

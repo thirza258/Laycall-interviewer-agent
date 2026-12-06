@@ -7,6 +7,7 @@ from typing import Any
 
 from app.ai.providers.openai_compatible import OpenAICompatibleProvider
 from app.core.config import get_settings
+from app.core.security.context import openrouter_api_key_var
 
 logger = logging.getLogger(__name__)
 
@@ -56,12 +57,12 @@ def is_credit_exhausted_error(exc_or_status: Any, message: str = "") -> bool:
 class OpenRouterProvider(OpenAICompatibleProvider):
     name = "openrouter"
 
-    def __init__(self) -> None:
+    def __init__(self, *, api_key: str | None = None) -> None:
         settings = get_settings()
         super().__init__(
             name="openrouter",
             base_url=settings.OPENROUTER_BASE_URL,
-            api_key=settings.OPENROUTER_API_KEY,
+            api_key=api_key or settings.OPENROUTER_API_KEY,
             extra_headers={
                 "HTTP-Referer": "https://interview.nevatal.id",
                 "X-Title": "Laycall Interviewer",
@@ -82,6 +83,20 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         max_tokens: int | None = None,
         response_format: dict[str, str] | None = None,
     ):
+        user_key = openrouter_api_key_var.get()
+        if user_key and user_key != self.api_key:
+            provider = OpenRouterProvider(api_key=user_key)
+            try:
+                return await provider.generate(
+                    messages=messages,
+                    model=model,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    response_format=response_format,
+                )
+            finally:
+                await provider.close()
+
         primary = model
         models_to_try: list[str] = []
         if self.free_only:

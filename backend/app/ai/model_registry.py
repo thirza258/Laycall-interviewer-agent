@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Iterable
 
 from app.core.config import get_settings
+from app.core.security.context import openrouter_api_key_var
 
 
 @dataclass(frozen=True)
@@ -149,7 +150,10 @@ def get_model(model_id: str) -> ModelSpec | None:
 def provider_configured(provider: str) -> bool:
     settings = get_settings()
     if provider == "openrouter":
-        return bool(settings.OPENROUTER_API_KEY and settings.OPENROUTER_API_KEY != "your_default_api_key")
+        return bool(
+            openrouter_api_key_var.get()
+            or (settings.OPENROUTER_API_KEY and settings.OPENROUTER_API_KEY != "your_default_api_key")
+        )
     if provider == "openai":
         return bool(settings.OPENAI_API_KEY)
     if provider == "anthropic":

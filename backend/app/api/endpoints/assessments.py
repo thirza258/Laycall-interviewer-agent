@@ -9,7 +9,6 @@ from app.core.security.deps import require_verified_user
 from app.db.models.identity import User
 from app.db.session import get_db
 from app.domains.assessments.service import AssessmentService
-from app.domains.billing.service import SubscriptionService
 from app.llm.client import OpenRouterClient, get_openrouter_client
 from app.schemas.assessments import (
     AssessmentCreate,
@@ -60,9 +59,6 @@ def _result(assessment) -> AssessmentResultResponse:
 @router.post("", response_model=AssessmentResponse, status_code=201)
 async def create_assessment(payload: AssessmentCreate, db: AsyncSession = Depends(get_db),
                             user: User = Depends(require_verified_user)):
-    subscriptions = SubscriptionService(db)
-    await subscriptions.check_feature(user.id, "assessments")
-    await subscriptions.check_quota(user.id, "assessments_per_month")
     assessment = await AssessmentService(db).create(
         user_id=user.id, role=payload.role, seniority=payload.seniority,
         domain=payload.domain, assessment_type=payload.assessment_type,

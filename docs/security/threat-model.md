@@ -7,7 +7,7 @@
 - Interview questions, answers, transcripts and reports.
 - Interviewer practice sessions and organisation membership data.
 - LLM provider keys, application secret, storage credentials.
-- Plan entitlements and usage records.
+- Usage and AI-cost accounting records.
 
 ## Trust boundaries
 
@@ -35,7 +35,7 @@
 | Prompt injection | Instructions state data is not authoritative; structured JSON validation; no tool execution from user content |
 | LLM key compromise | Keys only in backend env; never in mobile/web bundles |
 | Arbitrary code execution | Docker sandbox, no network, read-only root, capability drop, resource limits; disabled by default |
-| Denial of service via AI | Queueing, bounded retries, per-user quotas, rate limits, timeouts |
+| Denial of service via AI | Queueing, bounded retries, rate limits, timeouts |
 | Sensitive observability | Traces store metadata only; audit metadata sanitised; no prompt/answer content |
 | Insider/admin abuse | Admin endpoints audited; organisation analytics aggregated; no private transcript exposure |
 

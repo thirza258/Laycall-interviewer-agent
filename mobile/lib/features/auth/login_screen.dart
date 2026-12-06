@@ -197,8 +197,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Sensitive features require a verified email address. '
-                      'The app never stores provider keys or backend secrets.',
+                      'No email verification step. You can add your own '
+                      'OpenRouter key later in Settings. The app never stores '
+                      'provider secrets on the device.',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),

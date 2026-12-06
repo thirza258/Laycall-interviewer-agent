@@ -8,13 +8,14 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.errors import ForbiddenError, UnauthorizedError
 from app.core.security.context import (
     ai_preference_mode_var,
     ai_preferred_provider_var,
+    openrouter_api_key_var,
     set_request_context,
 )
+from app.core.security.ai_credentials import decrypt_openrouter_key
 from app.core.security.tokens import TokenError, decode_access_token
 from app.db.models.identity import User, UserSession
 from app.db.session import get_db
@@ -60,6 +61,12 @@ async def get_optional_user(
     provider = preferences.get("preferred_provider")
     if isinstance(provider, str) and provider:
         ai_preferred_provider_var.set(provider)
+    encrypted_key = (
+        user.profile.openrouter_api_key_encrypted if user.profile else None
+    )
+    user_key = decrypt_openrouter_key(encrypted_key)
+    if user_key:
+        openrouter_api_key_var.set(user_key)
     return user
 
 
@@ -72,12 +79,12 @@ async def get_current_user(user: User | None = Depends(get_optional_user)) -> Us
 async def require_verified_user(
     user: User = Depends(get_current_user),
 ) -> User:
-    settings = get_settings()
-    if settings.EMAIL_VERIFICATION_REQUIRED_EFFECTIVE and user.email_verified_at is None:
-        raise ForbiddenError(
-            "Verify your email address before using this feature. "
-            "Open the verification link sent to your inbox or request a new one."
-        )
+    """Backward-compatible dependency name.
+
+    Email verification is not required to use Laycall. Keeping the dependency
+    avoids a noisy rename across every AI endpoint while ensuring no account
+    is gated on an out-of-band email step.
+    """
     return user
 
 

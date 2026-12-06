@@ -64,14 +64,13 @@ class AuthService:
         if existing is not None:
             raise ConflictError("An account with this email already exists.", code="EMAIL_ALREADY_REGISTERED")
 
-        auto_verify = (
-            self.settings.IS_DEVELOPMENT and self.settings.AUTO_VERIFY_EMAIL_IN_DEVELOPMENT
-        )
+        # The product does not gate features on an email round trip. Accounts
+        # are usable immediately; email remains the login and recovery address.
         user = User(
             email=email,
             password_hash=hash_password(password),
             display_name=display_name,
-            email_verified_at=datetime.now(timezone.utc) if auto_verify else None,
+            email_verified_at=datetime.now(timezone.utc),
         )
         user.profile = UserProfile()
         self.db.add(user)
@@ -81,8 +80,6 @@ class AuthService:
             await self.db.rollback()
             raise ConflictError("An account with this email already exists.", code="EMAIL_ALREADY_REGISTERED") from exc
 
-        if not auto_verify:
-            await self.issue_email_verification(user)
         await self.db.commit()
         await self.db.refresh(user)
         return user

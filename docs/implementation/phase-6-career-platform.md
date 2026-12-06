@@ -42,17 +42,14 @@ Organisation analytics are aggregated: members, practice sessions, completions,
 evaluations and training participants. Resumes, transcripts and answers are
 never included. Manager-only access is enforced.
 
-### Plans, entitlements and metering
+### Plans removed — everything free
 
-- Catalog: free, pro, team, business with configurable features and quotas.
-- Server-side enforcement of feature availability, interview quota, voice
-  minutes, coding executions, coaching plans, assessments and storage.
-- Graceful quota errors explain the limit and reset period.
-- Usage events track interviews, LLM tokens/cost, coding executions, voice
-  minutes, coaching plans and assessments.
-- **No payment integration.** Subscription changes are administrator actions;
-  the plan model is designed to accept a future verified webhook. Client redirects
-  are not trusted.
+- Feature availability, interview, voice, coding, coaching, assessment and
+  storage quotas are no longer enforced.
+- Every account can use every practice mode.
+- Usage events remain as operational analytics for LLM tokens and cost.
+- The legacy plan tables remain in the schema for migration safety but no API
+  route or UI exposes or enforces them.
 
 ## Endpoints
 
@@ -62,12 +59,10 @@ never included. Manager-only access is enforced.
 /organizations...
 /organizations/{id}/hr/templates|questions|frameworks|interviewers
 /organizations/{id}/analytics
-/plans, /subscriptions/me, /usage
-/admin/subscriptions/{user_id}/assign
 ```
 
 ## Verification
 
-`tests/integration/test_platform_features.py` covers assessments, plans/usage,
-organisation workspace and analytics. `tests/security/test_security.py` covers
+`tests/integration/test_platform_features.py` covers assessments, free access,
+OpenRouter key storage, organisation workspace and analytics. `tests/security/test_security.py` covers
 cross-organisation access and role boundaries.

@@ -1,6 +1,6 @@
 # ADR-005: Implement plans/entitlements/metering without a payment provider
 
-**Status:** Accepted (explicit user instruction)
+**Status:** Superseded by ADR-006 (2026-12-06)
 
 ## Context
 
@@ -20,3 +20,10 @@ redirect.
 - A future integration must add signature-verified, idempotent webhooks and keep
   payment state separate from entitlement state.
 - No revenue can be collected in this build.
+
+
+## Superseded
+
+The product is now free for every account. Public plan, subscription and usage
+routes and all plan/quota enforcement were removed on 2026-12-06. Optional
+per-user OpenRouter keys provide AI access at the user's own provider account.

@@ -122,14 +122,14 @@ export default function VoicePractice() {
 
       {!session ? (
         <Card>
-          <p className="text-sm text-[#c7c2e0]">Start a voice session to enable the microphone. Speech recognition runs on your device; only the transcript is sent to your account.</p>
+          <p className="text-sm text-[#d4d4d4]">Start a voice session to enable the microphone. Speech recognition runs on your device; only the transcript is sent to your account.</p>
           <button className={`${buttonClass} mt-4`} onClick={create} disabled={busy}>{busy ? 'Starting…' : 'Start voice session'}</button>
         </Card>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
           <div className="space-y-4">
             <Card>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a96b5]">Interviewer prompt</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-[#a3a3a3]">Interviewer prompt</h2>
               <textarea className={`${inputClass} mt-2`} rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} />
               <div className="mt-2 flex flex-wrap gap-2">
                 <button className={ghostButtonClass} onClick={() => { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(prompt)); }}>
@@ -141,34 +141,34 @@ export default function VoicePractice() {
 
             <Card>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a96b5]">Your answer</h2>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-[#a3a3a3]">Your answer</h2>
                 {SpeechRecognition ? (
                   listening
                     ? <button className={`${buttonClass} bg-red-600 hover:bg-red-500`} onClick={stopListening}>Stop recording</button>
                     : <button className={buttonClass} onClick={startListening}>Start speaking</button>
                 ) : <span className="text-xs text-amber-300">Speech recognition unavailable — use the text fallback.</span>}
               </div>
-              {interim && <p className="mt-3 rounded-lg bg-[#181832] p-3 text-sm italic text-[#9a96b5]">{interim}</p>}
+              {interim && <p className="mt-3 rounded-lg bg-[#242424] p-3 text-sm italic text-[#a3a3a3]">{interim}</p>}
               <div className="mt-3 flex gap-2">
                 <input className={inputClass} placeholder="Type a transcript segment as fallback…" value={manual} onChange={(event) => setManual(event.target.value)} />
                 <button className={ghostButtonClass} onClick={() => { pushSegment('candidate', manual); setManual(''); }}>Add</button>
               </div>
               <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">
-                {transcript.length === 0 ? <p className="text-sm text-[#8f89ad]">No transcript yet.</p> : transcript.map((segment, index) => (
-                  <p key={index} className="rounded-lg bg-[#181832] p-3 text-sm text-[#c7c2e0]">{segment.text}</p>
+                {transcript.length === 0 ? <p className="text-sm text-[#8f8f8f]">No transcript yet.</p> : transcript.map((segment, index) => (
+                  <p key={index} className="rounded-lg bg-[#242424] p-3 text-sm text-[#d4d4d4]">{segment.text}</p>
                 ))}
               </div>
             </Card>
 
             <Card>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="flex items-center gap-2 text-sm text-[#c7c2e0]">
+                <label className="flex items-center gap-2 text-sm text-[#d4d4d4]">
                   <input type="checkbox" checked={consent} onChange={(event) => updateConsent(event.target.checked)} />
                   Allow optional audio recording storage
                 </label>
                 <button className={buttonClass} onClick={analyze} disabled={busy || transcript.length === 0}>{busy ? 'Analyzing…' : 'Analyze delivery'}</button>
               </div>
-              <p className="mt-2 text-xs text-[#7f7a9c]">Audio storage is off by default. You can delete recordings at any time; transcripts remain editable.</p>
+              <p className="mt-2 text-xs text-[#7a7a7a]">Audio storage is off by default. You can delete recordings at any time; transcripts remain editable.</p>
             </Card>
           </div>
 
@@ -183,12 +183,12 @@ export default function VoicePractice() {
                   ['Filler words', feedback.filler_count],
                   ['Filler rate', feedback.filler_rate_per_100_words != null ? `${feedback.filler_rate_per_100_words} per 100 words` : '—'],
                 ].map(([label, value]) => (
-                  <div key={label} className="flex justify-between rounded-lg bg-[#181832] px-3 py-2 text-sm">
-                    <span className="text-[#9a96b5]">{label}</span><span className="font-semibold text-white">{value}</span>
+                  <div key={label} className="flex justify-between rounded-lg bg-[#242424] px-3 py-2 text-sm">
+                    <span className="text-[#a3a3a3]">{label}</span><span className="font-semibold text-white">{value}</span>
                   </div>
                 ))}
-                <ul className="list-disc space-y-1 pl-5 text-sm text-[#c7c2e0]">{feedback.notes.map((note, index) => <li key={index}>{note}</li>)}</ul>
-                <p className="rounded-lg bg-[#141c35] p-3 text-xs text-[#9a96b5]">{feedback.disclaimer}</p>
+                <ul className="list-disc space-y-1 pl-5 text-sm text-[#d4d4d4]">{feedback.notes.map((note, index) => <li key={index}>{note}</li>)}</ul>
+                <p className="rounded-lg bg-[#242424] p-3 text-xs text-[#a3a3a3]">{feedback.disclaimer}</p>
               </div>
             )}
           </Card>

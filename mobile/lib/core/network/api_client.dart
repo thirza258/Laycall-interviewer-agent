@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
+import '../../data/models/ai_credentials.dart';
 import '../../data/models/auth.dart';
 import '../../data/models/hr_interview.dart';
 import '../../data/models/interview.dart';
@@ -36,6 +37,7 @@ class ApiClient {
          '',
        ),
        _client = client ?? http.Client(),
+       // ignore: prefer_initializing_formals
        _tokenStore = tokenStore {
     final uri = Uri.tryParse(this.baseUrl);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
@@ -111,8 +113,9 @@ class ApiClient {
       final authorization = (await _authorizedHeaders())['Authorization'];
       request.headers['Accept'] = 'application/json';
       request.headers['User-Agent'] = _jsonHeaders['User-Agent']!;
-      if (authorization != null)
+      if (authorization != null) {
         request.headers['Authorization'] = authorization;
+      }
       request.fields['interview_id'] = interviewId.toString();
       request.files.add(
         http.MultipartFile.fromBytes(
@@ -287,10 +290,6 @@ class ApiClient {
     await _tokenStore?.clear();
   }
 
-  Future<void> resendVerification() async {
-    await _postJson('/api/v1/auth/resend-verification');
-  }
-
   Future<AuthUser> me() async {
     final data = await _getJson(
       '/api/v1/users/me',
@@ -326,6 +325,34 @@ class ApiClient {
         overallScore: (json['overall_score'] as num?)?.toInt(),
       );
     }).toList();
+  }
+
+  Future<OpenRouterKeyStatus> getOpenRouterKey() async {
+    final data = await _getJson(
+      '/api/v1/ai/openrouter-key',
+      timeout: _shortTimeout,
+      retries: 1,
+    );
+    return OpenRouterKeyStatus.fromJson(_requireObject(data));
+  }
+
+  Future<OpenRouterKeyStatus> saveOpenRouterKey(String apiKey) async {
+    final data = await _requestJson(
+      'PUT',
+      '/api/v1/ai/openrouter-key',
+      body: {'api_key': apiKey.trim()},
+      timeout: _shortTimeout,
+    );
+    return OpenRouterKeyStatus.fromJson(_requireObject(data));
+  }
+
+  Future<OpenRouterKeyStatus> deleteOpenRouterKey() async {
+    final data = await _requestJson(
+      'DELETE',
+      '/api/v1/ai/openrouter-key',
+      timeout: _shortTimeout,
+    );
+    return OpenRouterKeyStatus.fromJson(_requireObject(data));
   }
 
   Future<Map<String, dynamic>> dashboard() async {
@@ -491,17 +518,22 @@ class ApiClient {
       http.Response response;
       try {
         final headers = await _authorizedHeaders();
-        if (method == 'GET') {
-          response = await _client.get(uri, headers: headers).timeout(timeout);
-        } else {
-          response = await _client
-              .post(
-                uri,
-                headers: headers,
-                body: body == null ? null : jsonEncode(body),
-              )
-              .timeout(timeout);
-        }
+        final encoded = body == null ? null : jsonEncode(body);
+        response = switch (method) {
+          'GET' => await _client.get(uri, headers: headers).timeout(timeout),
+          'PUT' =>
+            await _client
+                .put(uri, headers: headers, body: encoded)
+                .timeout(timeout),
+          'DELETE' =>
+            await _client
+                .delete(uri, headers: headers, body: encoded)
+                .timeout(timeout),
+          _ =>
+            await _client
+                .post(uri, headers: headers, body: encoded)
+                .timeout(timeout),
+        };
       } on TimeoutException {
         throw ApiException.network(timeout: true);
       } on SocketException {

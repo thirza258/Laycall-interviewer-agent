@@ -78,12 +78,12 @@ export default function History() {
             <Card key={item.id} className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-[220px]">
                 <p className="font-semibold text-white">{item.title || item.role || `Interview #${item.id}`}</p>
-                <p className="mt-1 text-xs text-[#8f89ad]">
+                <p className="mt-1 text-xs text-[#8f8f8f]">
                   {item.company ? `${item.company} · ` : ''}{formatDate(item.created_at)} · {item.answered_count}/{item.question_count} answered
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                {item.overall_score != null && <span className="text-sm font-semibold text-indigo-200">{item.overall_score}%</span>}
+                {item.overall_score != null && <span className="text-sm font-semibold text-violet-200">{item.overall_score}%</span>}
                 <Status status={item.status} />
                 {['pending', 'in_progress'].includes(item.status) && (
                   <a className={ghostButtonClass} href={`#/interviews/${item.id}`}>Continue</a>
@@ -97,7 +97,7 @@ export default function History() {
       )}
 
       {totalPages > 1 && (
-        <div className="mt-5 flex items-center justify-between text-sm text-[#9a96b5]">
+        <div className="mt-5 flex items-center justify-between text-sm text-[#a3a3a3]">
           <button className={ghostButtonClass} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
           <span>Page {page} of {totalPages}</span>
           <button className={ghostButtonClass} disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
@@ -106,7 +106,7 @@ export default function History() {
 
       {selected && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60" onClick={() => setSelected(null)}>
-          <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-[#2a2a4a] bg-[#0e0e1f] p-6" onClick={(event) => event.stopPropagation()}>
+          <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-[#333333] bg-[#161616] p-6" onClick={(event) => event.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-xl font-bold text-white">Interview report</h2>
               <button className={ghostButtonClass} onClick={() => setSelected(null)}>Close</button>
@@ -117,14 +117,14 @@ export default function History() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="font-semibold text-white">{detail.data.interview.title || detail.data.interview.role || `Interview #${detail.data.interview.id}`}</p>
-                      <p className="text-xs text-[#8f89ad]">{formatDate(detail.data.interview.created_at, true)}</p>
+                      <p className="text-xs text-[#8f8f8f]">{formatDate(detail.data.interview.created_at, true)}</p>
                     </div>
                     <Status status={detail.data.interview.status} />
                   </div>
                   {detail.data.interview.job_description && (
                     <details className="mt-3">
-                      <summary className="cursor-pointer text-xs text-indigo-300">Job description</summary>
-                      <p className="mt-2 whitespace-pre-wrap text-sm text-[#c7c2e0]">{detail.data.interview.job_description.raw_text}</p>
+                      <summary className="cursor-pointer text-xs text-violet-300">Job description</summary>
+                      <p className="mt-2 whitespace-pre-wrap text-sm text-[#d4d4d4]">{detail.data.interview.job_description.raw_text}</p>
                     </details>
                   )}
                 </Card>
@@ -141,7 +141,7 @@ export default function History() {
                       detail.data.results[key]?.length > 0 && (
                         <div key={key} className="mt-5">
                           <h4 className="text-sm font-semibold capitalize text-white">{key}</h4>
-                          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[#b9b4d0]">
+                          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[#b5b5b5]">
                             {detail.data.results[key].map((value, index) => <li key={index}>{value}</li>)}
                           </ul>
                         </div>
@@ -157,20 +157,20 @@ export default function History() {
                     <h3 className="mb-3 text-lg font-semibold text-white">Competencies</h3>
                     <div className="space-y-4">
                       {detail.data.results.competencies.map((item) => (
-                        <div key={`${item.competency}-${item.score}`} className="rounded-lg bg-[#181832] p-3">
+                        <div key={`${item.competency}-${item.score}`} className="rounded-lg bg-[#242424] p-3">
                           <div className="flex items-center justify-between gap-2">
                             <p className="text-sm font-semibold text-white">{item.competency}</p>
-                            <span className="text-xs text-indigo-200">{item.score}/5 · confidence {Math.round((item.confidence || 0) * 100)}%</span>
+                            <span className="text-xs text-violet-200">{item.score}/5 · confidence {Math.round((item.confidence || 0) * 100)}%</span>
                           </div>
                           {item.evidence?.map((evidence, index) => (
-                            <p key={index} className="mt-2 text-xs text-[#9a96b5]">
+                            <p key={index} className="mt-2 text-xs text-[#a3a3a3]">
                               “{evidence.answer_excerpt}” — {evidence.assessment}
                             </p>
                           ))}
                           {item.missing_evidence?.length > 0 && (
                             <p className="mt-2 text-xs text-amber-300">Missing: {item.missing_evidence.join('; ')}</p>
                           )}
-                          {item.recommendation && <p className="mt-2 text-xs text-indigo-200">{item.recommendation}</p>}
+                          {item.recommendation && <p className="mt-2 text-xs text-violet-200">{item.recommendation}</p>}
                         </div>
                       ))}
                     </div>
@@ -182,10 +182,10 @@ export default function History() {
                     <h3 className="mb-3 text-lg font-semibold text-white">Answer evaluations</h3>
                     <div className="space-y-3">
                       {detail.data.evaluations.map((item) => (
-                        <div key={item.id} className="rounded-lg bg-[#181832] p-3 text-sm">
+                        <div key={item.id} className="rounded-lg bg-[#242424] p-3 text-sm">
                           <p className="font-medium text-white">{item.competency}</p>
-                          <p className="text-xs text-[#9a96b5]">Score {item.score}/5 · confidence {Math.round((item.confidence || 0) * 100)}%</p>
-                          {item.recommendation && <p className="mt-1 text-xs text-indigo-200">{item.recommendation}</p>}
+                          <p className="text-xs text-[#a3a3a3]">Score {item.score}/5 · confidence {Math.round((item.confidence || 0) * 100)}%</p>
+                          {item.recommendation && <p className="mt-1 text-xs text-violet-200">{item.recommendation}</p>}
                         </div>
                       ))}
                     </div>

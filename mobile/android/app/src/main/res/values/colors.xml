@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_ink">#0B0E1B</color>
-    <color name="brand_deep">#4A3FE0</color>
+    <color name="brand_ink">#0F0F0F</color>
+    <color name="brand_deep">#2B2B2B</color>
     <color name="brand_mint">#2DD4BF</color>
-    <color name="ic_launcher_background">#4A3FE0</color>
+    <color name="ic_launcher_background">#2B2B2B</color>
 </resources>

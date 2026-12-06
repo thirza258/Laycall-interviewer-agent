@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 class AppTheme {
   AppTheme._();
 
-  static const brand = Color(0xFF6C63FF);
-  static const brandDeep = Color(0xFF4A3FE0);
+  static const brand = Color(0xFF8F8F8F);
+  static const brandDeep = Color(0xFF3A3A3A);
   static const mint = Color(0xFF2DD4BF);
   static const warning = Color(0xFFF5B942);
   static const danger = Color(0xFFFF6B7A);
@@ -16,14 +16,19 @@ class AppTheme {
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
     final scheme =
-        ColorScheme.fromSeed(seedColor: brand, brightness: brightness).copyWith(
-          primary: isDark ? const Color(0xFF9A94FF) : brandDeep,
-          secondary: isDark ? const Color(0xFF5EEAD4) : const Color(0xFF0F9F8F),
-          surface: isDark ? const Color(0xFF121628) : const Color(0xFFFDFCFF),
-          onSurface: isDark ? const Color(0xFFF2F1FA) : const Color(0xFF181A27),
+        ColorScheme.fromSeed(
+          seedColor: const Color(0xFF777777),
+          brightness: brightness,
+        ).copyWith(
+          primary: isDark ? const Color(0xFFF2F2F2) : const Color(0xFF1A1A1A),
+          onPrimary: isDark ? const Color(0xFF111111) : Colors.white,
+          secondary: isDark ? const Color(0xFFBDBDBD) : const Color(0xFF4D4D4D),
+          onSecondary: isDark ? const Color(0xFF111111) : Colors.white,
+          surface: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+          onSurface: isDark ? const Color(0xFFF5F5F5) : const Color(0xFF171717),
           outlineVariant: isDark
-              ? const Color(0xFF2C3149)
-              : const Color(0xFFE4E5F0),
+              ? const Color(0xFF343434)
+              : const Color(0xFFE5E5E5),
           error: danger,
         );
 
@@ -32,8 +37,8 @@ class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: isDark
-          ? const Color(0xFF0B0E1B)
-          : const Color(0xFFF7F7FC),
+          ? const Color(0xFF0F0F0F)
+          : const Color(0xFFF6F6F6),
       visualDensity: VisualDensity.standard,
     );
 
@@ -91,7 +96,7 @@ class AppTheme {
         titleTextStyle: textTheme.titleLarge,
       ),
       cardTheme: CardThemeData(
-        color: isDark ? const Color(0xFF151A2E) : Colors.white,
+        color: isDark ? const Color(0xFF1B1B1B) : Colors.white,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -108,7 +113,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: isDark ? const Color(0xFF191F35) : const Color(0xFFF3F3FA),
+        fillColor: isDark ? const Color(0xFF232323) : const Color(0xFFF2F2F2),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 16,
@@ -170,8 +175,8 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: isDark
-            ? const Color(0xFF1D243B)
-            : const Color(0xFFF0F0F8),
+            ? const Color(0xFF2A2A2A)
+            : const Color(0xFFF0F0F0),
         selectedColor: scheme.primary.withValues(alpha: 0.18),
         side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.7)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
@@ -182,7 +187,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 70,
-        backgroundColor: isDark ? const Color(0xFF101426) : Colors.white,
+        backgroundColor: isDark ? const Color(0xFF141414) : Colors.white,
         surfaceTintColor: Colors.transparent,
         indicatorColor: scheme.primary.withValues(alpha: 0.16),
         labelTextStyle: WidgetStateProperty.resolveWith(
@@ -200,16 +205,16 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         backgroundColor: isDark
-            ? const Color(0xFF252C46)
-            : const Color(0xFF252836),
+            ? const Color(0xFF303030)
+            : const Color(0xFF303030),
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: isDark ? const Color(0xFF151A2E) : Colors.white,
+        backgroundColor: isDark ? const Color(0xFF1B1B1B) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: isDark ? const Color(0xFF151A2E) : Colors.white,
+        backgroundColor: isDark ? const Color(0xFF1B1B1B) : Colors.white,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
