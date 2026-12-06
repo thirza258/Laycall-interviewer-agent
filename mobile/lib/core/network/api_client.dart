@@ -6,9 +6,11 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
+import '../../data/models/auth.dart';
 import '../../data/models/hr_interview.dart';
 import '../../data/models/interview.dart';
 import '../config/app_config.dart';
+import '../storage/secure_token_store.dart';
 import 'api_exception.dart';
 
 class HealthStatus {
@@ -25,12 +27,16 @@ class HealthStatus {
 /// Only GET requests are retried automatically. POSTs are user-visible,
 /// explicitly retryable actions because the answer endpoint is not idempotent.
 class ApiClient {
-  ApiClient({String? baseUrl, http.Client? client})
-    : baseUrl = (baseUrl ?? AppConfig.apiBaseUrl).replaceAll(
-        RegExp(r'/+$'),
-        '',
-      ),
-      _client = client ?? http.Client() {
+  ApiClient({
+    String? baseUrl,
+    http.Client? client,
+    SecureTokenStore? tokenStore,
+  }) : baseUrl = (baseUrl ?? AppConfig.apiBaseUrl).replaceAll(
+         RegExp(r'/+$'),
+         '',
+       ),
+       _client = client ?? http.Client(),
+       _tokenStore = tokenStore {
     final uri = Uri.tryParse(this.baseUrl);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
       throw ArgumentError('LAYCALL_API_BASE_URL is not a valid HTTP(S) URL.');
@@ -47,6 +53,13 @@ class ApiClient {
 
   final String baseUrl;
   final http.Client _client;
+  final SecureTokenStore? _tokenStore;
+
+  String? _accessToken;
+  String? _refreshToken;
+  AuthUser? _currentUser;
+
+  AuthUser? get currentUser => _currentUser;
 
   static const _jsonHeaders = <String, String>{
     'Accept': 'application/json',
@@ -93,24 +106,32 @@ class ApiClient {
     required Uint8List bytes,
     required String contentType,
   }) async {
-    final request = http.MultipartRequest('POST', _uri('/api/v1/resumes'));
-    request.headers['Accept'] = 'application/json';
-    request.headers['User-Agent'] = _jsonHeaders['User-Agent']!;
-    request.fields['interview_id'] = interviewId.toString();
-    request.files.add(
-      http.MultipartFile.fromBytes(
-        'file',
-        bytes,
-        filename: filename,
-        contentType: MediaType.parse(contentType),
-      ),
-    );
+    Future<http.Response> send() async {
+      final request = http.MultipartRequest('POST', _uri('/api/v1/resumes'));
+      final authorization = (await _authorizedHeaders())['Authorization'];
+      request.headers['Accept'] = 'application/json';
+      request.headers['User-Agent'] = _jsonHeaders['User-Agent']!;
+      if (authorization != null)
+        request.headers['Authorization'] = authorization;
+      request.fields['interview_id'] = interviewId.toString();
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          bytes,
+          filename: filename,
+          contentType: MediaType.parse(contentType),
+        ),
+      );
+      final streamed = await _client.send(request).timeout(_modelTimeout);
+      return http.Response.fromStream(streamed).timeout(_modelTimeout);
+    }
 
     http.Response response;
     try {
-      final streamed = await _client.send(request).timeout(_modelTimeout);
-      response = await http.Response.fromStream(streamed)
-          .timeout(_modelTimeout);
+      response = await send();
+      if (response.statusCode == 401 && await _refreshSession()) {
+        response = await send();
+      }
     } on TimeoutException {
       throw ApiException.network(timeout: true);
     } on SocketException {
@@ -218,6 +239,219 @@ class ApiClient {
     return HrSession.fromJson(_requireObject(data));
   }
 
+  /// Restores a session from Keystore-backed rotating credentials.
+  Future<AuthUser?> restoreSession() async {
+    _accessToken = await _tokenStore?.readAccessToken();
+    _refreshToken = await _tokenStore?.readRefreshToken();
+    if (_refreshToken == null || _refreshToken!.isEmpty) return null;
+    final refreshed = await _refreshSession();
+    return refreshed ? _currentUser : null;
+  }
+
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) => _authenticate('/api/v1/auth/login', {
+    'email': email.trim(),
+    'password': password,
+  });
+
+  Future<AuthSession> register({
+    required String email,
+    required String password,
+    required String displayName,
+  }) => _authenticate('/api/v1/auth/register', {
+    'email': email.trim(),
+    'password': password,
+    'display_name': displayName.trim(),
+  });
+
+  Future<void> logout() async {
+    final refresh = _refreshToken;
+    if (refresh != null && refresh.isNotEmpty) {
+      try {
+        await _client
+            .post(
+              _uri('/api/v1/auth/logout'),
+              headers: {..._jsonHeaders, 'X-Client': 'native'},
+              body: jsonEncode({'refresh_token': refresh}),
+            )
+            .timeout(const Duration(seconds: 10));
+      } on Object {
+        // Local sign-out must still succeed when the network is down.
+      }
+    }
+    _accessToken = null;
+    _refreshToken = null;
+    _currentUser = null;
+    await _tokenStore?.clear();
+  }
+
+  Future<void> resendVerification() async {
+    await _postJson('/api/v1/auth/resend-verification');
+  }
+
+  Future<AuthUser> me() async {
+    final data = await _getJson(
+      '/api/v1/users/me',
+      timeout: _shortTimeout,
+      retries: 1,
+    );
+    return AuthUser.fromJson(_requireObject(data));
+  }
+
+  Future<List<InterviewSummary>> listInterviewHistory() async {
+    final data = await _getJson(
+      '/api/v1/interviews?page_size=50',
+      timeout: _shortTimeout,
+      retries: 1,
+    );
+    final items = (_requireObject(data)['items'] as List?) ?? const [];
+    return items.whereType<Map>().map((item) {
+      final json = item.cast<String, dynamic>();
+      final created =
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.now();
+      final completed = DateTime.tryParse(
+        json['completed_at'] as String? ?? '',
+      );
+      return InterviewSummary(
+        id: (json['id'] as num?)?.toInt() ?? 0,
+        role: (json['title'] ?? json['role'] ?? 'Interview practice') as String,
+        status: json['status'] as String? ?? 'pending',
+        questionCount: (json['question_count'] as num?)?.toInt() ?? 0,
+        answeredCount: (json['answered_count'] as num?)?.toInt() ?? 0,
+        createdAt: created,
+        updatedAt: completed ?? created,
+        overallScore: (json['overall_score'] as num?)?.toInt(),
+      );
+    }).toList();
+  }
+
+  Future<Map<String, dynamic>> dashboard() async {
+    final data = await _getJson(
+      '/api/v1/interviews/dashboard',
+      timeout: _shortTimeout,
+      retries: 1,
+    );
+    return _requireObject(data);
+  }
+
+  Future<Map<String, dynamic>> coachingPlans() async {
+    final data = await _getJson(
+      '/api/v1/coaching/plans',
+      timeout: _shortTimeout,
+      retries: 1,
+    );
+    return {'items': data};
+  }
+
+  Future<Map<String, dynamic>> performance() async {
+    final data = await _getJson(
+      '/api/v1/users/me/performance',
+      timeout: _shortTimeout,
+      retries: 1,
+    );
+    return _requireObject(data);
+  }
+
+  Future<Map<String, dynamic>> notifications() async {
+    final data = await _getJson(
+      '/api/v1/users/me/notifications?page_size=20',
+      timeout: _shortTimeout,
+      retries: 1,
+    );
+    return _requireObject(data);
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    await _postJson('/api/v1/users/me/notifications/$id/read');
+  }
+
+  Future<AuthSession> _authenticate(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    http.Response response;
+    try {
+      response = await _client
+          .post(
+            _uri(path),
+            headers: {..._jsonHeaders, 'X-Client': 'native'},
+            body: jsonEncode(body),
+          )
+          .timeout(_shortTimeout);
+    } on TimeoutException {
+      throw ApiException.network(timeout: true);
+    } on SocketException {
+      throw ApiException.network();
+    } on http.ClientException {
+      throw ApiException.network();
+    }
+    final data = _decodeResponse(response);
+    final session = AuthSession.fromJson(_requireObject(data));
+    if (session.refreshToken == null || session.refreshToken!.isEmpty) {
+      throw const ApiException(
+        message:
+            'The server did not return a usable session. Please try again.',
+        statusCode: 502,
+      );
+    }
+    _accessToken = session.accessToken;
+    _refreshToken = session.refreshToken;
+    _currentUser = session.user;
+    await _tokenStore?.save(
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+    );
+    return session;
+  }
+
+  Future<bool> _refreshSession() async {
+    final refresh = _refreshToken ?? await _tokenStore?.readRefreshToken();
+    if (refresh == null || refresh.isEmpty) return false;
+    try {
+      final response = await _client
+          .post(
+            _uri('/api/v1/auth/refresh'),
+            headers: {..._jsonHeaders, 'X-Client': 'native'},
+            body: jsonEncode({'refresh_token': refresh}),
+          )
+          .timeout(_shortTimeout);
+      if (response.statusCode != 200) {
+        _accessToken = null;
+        _refreshToken = null;
+        _currentUser = null;
+        await _tokenStore?.clear();
+        return false;
+      }
+      final data = jsonDecode(response.body);
+      final session = AuthSession.fromJson(_requireObject(data));
+      if (session.refreshToken == null || session.refreshToken!.isEmpty) {
+        return false;
+      }
+      _accessToken = session.accessToken;
+      _refreshToken = session.refreshToken;
+      _currentUser = session.user;
+      await _tokenStore?.save(
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+      );
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  Future<Map<String, String>> _authorizedHeaders() async {
+    final headers = <String, String>{..._jsonHeaders};
+    final token = _accessToken ?? await _tokenStore?.readAccessToken();
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
+
   void close() => _client.close();
 
   Future<Object?> _getJson(
@@ -252,30 +486,42 @@ class ApiClient {
     Map<String, dynamic>? body,
     required Duration timeout,
   }) async {
-    http.Response response;
-    try {
-      final uri = _uri(path, query);
-      if (method == 'GET') {
-        response = await _client
-            .get(uri, headers: _jsonHeaders)
-            .timeout(timeout);
-      } else {
-        response = await _client
-            .post(
-              uri,
-              headers: _jsonHeaders,
-              body: body == null ? null : jsonEncode(body),
-            )
-            .timeout(timeout);
+    final uri = _uri(path, query);
+    for (var attempt = 0; attempt < 2; attempt++) {
+      http.Response response;
+      try {
+        final headers = await _authorizedHeaders();
+        if (method == 'GET') {
+          response = await _client.get(uri, headers: headers).timeout(timeout);
+        } else {
+          response = await _client
+              .post(
+                uri,
+                headers: headers,
+                body: body == null ? null : jsonEncode(body),
+              )
+              .timeout(timeout);
+        }
+      } on TimeoutException {
+        throw ApiException.network(timeout: true);
+      } on SocketException {
+        throw ApiException.network();
+      } on http.ClientException {
+        throw ApiException.network();
       }
-    } on TimeoutException {
-      throw ApiException.network(timeout: true);
-    } on SocketException {
-      throw ApiException.network();
-    } on http.ClientException {
-      throw ApiException.network();
+
+      if (response.statusCode == 401 &&
+          attempt == 0 &&
+          !path.startsWith('/api/v1/auth/') &&
+          await _refreshSession()) {
+        continue;
+      }
+      return _decodeResponse(response);
     }
-    return _decodeResponse(response);
+    throw const ApiException(
+      message: 'Your session has expired. Please sign in again.',
+      statusCode: 401,
+    );
   }
 
   bool _isRetryable(ApiException error) {

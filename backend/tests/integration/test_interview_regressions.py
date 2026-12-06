@@ -186,8 +186,8 @@ async def test_unreadable_resume_is_rejected_before_storage(test_client, db_sess
     with patch("app.api.endpoints.resumes.upload_to_minio") as upload:
         response = await test_client.post("/api/v1/resumes", data={"interview_id": interview.id},
                                          files={"file": ("resume.pdf", b"invalid PDF", "application/pdf")})
-    assert response.status_code == 422
-    assert "No readable text" in response.json()["detail"]
+    assert response.status_code == 400
+    assert "not a valid PDF" in response.json()["detail"]
     upload.assert_not_called()
     fake_llm_client.generate_completion.assert_not_awaited()
     assert (await db_session.execute(select(Resume))).scalar_one_or_none() is None

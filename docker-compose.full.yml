@@ -1,13 +1,9 @@
-# Self-contained stack: PostgreSQL, its own MinIO, the backend and the frontend.
-#
-# Use this when the decalove project (and therefore decalove-minio) is not
-# running on this host:
+# Self-contained stack: PostgreSQL, private MinIO, Redis, API, worker and web.
 #
 #   docker compose -f docker-compose.full.yml up -d
 #
-# The default docker-compose.yml reuses decalove-minio instead and starts
-# everything except object storage. Run one or the other, not both: they bind
-# the same host ports.
+# The default docker-compose.yml reuses decalove-minio instead. Run one or the
+# other, not both: they bind the same host ports.
 services:
   db:
     image: postgres:16-alpine
@@ -23,6 +19,18 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-interview_user} -d ${DB_NAME:-interview_db}"]
       interval: 5s
       timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
       retries: 5
     restart: unless-stopped
 
@@ -53,14 +61,16 @@ services:
       /bin/sh -c "
       mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin};
       mc mb --ignore-existing local/${MINIO_BUCKET:-interview};
-      mc anonymous set download local/${MINIO_BUCKET:-interview};
-      echo 'MinIO bucket ready';
+      mc anonymous set none local/${MINIO_BUCKET:-interview};
+      echo 'MinIO bucket ready (private)';
       "
     restart: "no"
 
   backend:
     build:
       context: ./backend
+    env_file:
+      - .env
     environment:
       APP_ENV: production
       DEBUG: ${DEBUG:-False}
@@ -69,25 +79,54 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-interview_db}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}
-      OPENROUTER_TIMEOUT: ${OPENROUTER_TIMEOUT:-90}
-      OPENROUTER_CONNECT_TIMEOUT: ${OPENROUTER_CONNECT_TIMEOUT:-10}
-      OPENROUTER_MAX_RETRIES: ${OPENROUTER_MAX_RETRIES:-3}
-      QUESTION_GENERATION_TIMEOUT: ${QUESTION_GENERATION_TIMEOUT:-240}
+      COOKIE_SECURE: ${COOKIE_SECURE:-False}
+      REDIS_URL: redis://redis:6379/0
+      JOBS_INLINE: ${JOBS_INLINE:-False}
       MINIO_ENDPOINT: minio:9000
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
       MINIO_BUCKET: ${MINIO_BUCKET:-interview}
       MINIO_SECURE: "False"
-      MINIO_PUBLIC_URL: ${MINIO_FULL_PUBLIC_URL:-http://localhost:${MINIO_API_PORT:-9000}}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       minio-init:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./backend
+    entrypoint: ["python", "-m", "app.workers.worker"]
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      DB_USER: ${DB_USER:-interview_user}
+      DB_PASSWORD: ${DB_PASSWORD:-interview_password}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-interview_db}
+      REDIS_URL: redis://redis:6379/0
+      JOBS_INLINE: "False"
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-interview}
+      MINIO_SECURE: "False"
+    depends_on:
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
@@ -96,9 +135,11 @@ services:
     ports:
       - "${FRONTEND_PORT:-3000}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   postgres_data:
+  redis_data:
   minio_data:

@@ -110,12 +110,12 @@ class TestMinIOClient:
             length=1024,
             content_type="application/pdf",
         )
-        assert url == "https://pub.example.com/test-bucket/resumes/1/abc.pdf"
+        assert url == ""
 
     @patch("app.core.minio_client.Minio")
     @patch("app.core.minio_client.get_settings")
     def test_upload_file(self, mock_settings, mock_minio_cls, tmp_path):
-        """upload_file should call fput_object and return a public URL."""
+        """upload_file should call fput_object and never return a public URL."""
         mock_settings.return_value = MagicMock(
             MINIO_ENDPOINT="localhost:9000",
             MINIO_ACCESS_KEY="access",
@@ -137,12 +137,12 @@ class TestMinIOClient:
         )
 
         mock_minio_instance.fput_object.assert_called_once()
-        assert "https://pub.example.com/test-bucket/resumes/1/test.pdf" == url
+        assert url == ""
 
     @patch("app.core.minio_client.Minio")
     @patch("app.core.minio_client.get_settings")
-    def test_get_object_url(self, mock_settings, mock_minio_cls):
-        """get_object_url should return the constructed public URL."""
+    def test_get_object_url_is_disabled(self, mock_settings, mock_minio_cls):
+        """Resume storage must never expose a public URL helper."""
         mock_settings.return_value = MagicMock(
             MINIO_ENDPOINT="localhost:9000",
             MINIO_ACCESS_KEY="access",
@@ -155,13 +155,12 @@ class TestMinIOClient:
         mock_minio_instance.bucket_exists.return_value = True
         mock_minio_cls.return_value = mock_minio_instance
 
-        url = MinIOClient.get_object_url("path/to/file.pdf")
-        assert url == "https://pub.example.com/test-bucket/path/to/file.pdf"
+        with pytest.raises(RuntimeError, match="Public object URLs are disabled"):
+            MinIOClient.get_object_url("path/to/file.pdf")
 
     @patch("app.core.minio_client.Minio")
     @patch("app.core.minio_client.get_settings")
-    def test_get_object_url_custom_bucket(self, mock_settings, mock_minio_cls):
-        """get_object_url should accept a custom bucket."""
+    def test_get_object_url_custom_bucket_is_also_disabled(self, mock_settings, mock_minio_cls):
         mock_settings.return_value = MagicMock(
             MINIO_ENDPOINT="localhost:9000",
             MINIO_ACCESS_KEY="access",
@@ -174,8 +173,8 @@ class TestMinIOClient:
         mock_minio_instance.bucket_exists.return_value = True
         mock_minio_cls.return_value = mock_minio_instance
 
-        url = MinIOClient.get_object_url("file.pdf", bucket="custom-bucket")
-        assert url == "https://pub.example.com/custom-bucket/file.pdf"
+        with pytest.raises(RuntimeError, match="Public object URLs are disabled"):
+            MinIOClient.get_object_url("file.pdf", bucket="custom-bucket")
 
 
 class TestMinIOClientConfiguration:

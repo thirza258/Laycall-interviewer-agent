@@ -29,7 +29,10 @@ class ResumeAnalysisAgent:
             ],
             temperature=0.2, 
             response_format={"type": "json_object"},
-            max_tokens=1200
+            max_tokens=1200,
+            task="resume_analysis",
+            prompt_id="resume_analysis",
+            prompt_version=1,
         )
 
         response = await self.llm_client.generate_completion(request)

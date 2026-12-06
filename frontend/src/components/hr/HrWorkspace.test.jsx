@@ -29,6 +29,14 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
+  api.refreshSession.mockResolvedValue({
+    access_token: 'test-token',
+    user: {
+      id: 'u1', email: 'test@example.com', display_name: 'Test User',
+      email_verified: true, profile: { notification_preferences: {}, ai_preferences: {} },
+    },
+  });
+  api.getAuthConfig.mockResolvedValue({ google_oauth_enabled: false });
   window.history.replaceState({}, '', '/app/#/hr');
   stored = { id: ID, profile: PROFILE, status: 'in_progress', turns: [], feedback: null, created_at: '2026-09-17T00:00:00Z', max_turns: 30 };
   api.createHrInterview.mockImplementation(async (id, profile) => { stored = { ...stored, id, profile }; return stored; });

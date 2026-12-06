@@ -5,9 +5,11 @@ import 'package:interviewer/app.dart';
 import 'package:interviewer/core/network/api_client.dart';
 import 'package:interviewer/core/storage/app_store.dart';
 import 'package:interviewer/core/voice/voice_service.dart';
+import 'package:interviewer/data/models/auth.dart';
 import 'package:interviewer/data/models/course.dart';
 import 'package:interviewer/data/repositories/hr_repository.dart';
 import 'package:interviewer/data/repositories/interview_repository.dart';
+import 'package:interviewer/domain/auth_controller.dart';
 import 'package:interviewer/domain/hr_controller.dart';
 import 'package:interviewer/domain/interview_controller.dart';
 import 'package:interviewer/domain/learning_controller.dart';
@@ -76,6 +78,18 @@ void main() {
           Provider<AppStore>.value(value: store),
           Provider<CourseCatalog>.value(value: catalog),
           Provider<ApiClient>.value(value: api),
+          ChangeNotifierProvider<AuthController>.value(
+            value: AuthController(
+              api,
+              initialUser: const AuthUser(
+                id: 'test-user',
+                email: 'test@example.com',
+                displayName: 'Test User',
+                emailVerified: true,
+                isAdmin: false,
+              ),
+            ),
+          ),
           Provider<InterviewRepository>.value(value: interviewRepository),
           Provider<HrRepository>.value(value: hrRepository),
           Provider<DictationService>.value(value: _FakeDictation()),

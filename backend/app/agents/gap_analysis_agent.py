@@ -50,7 +50,10 @@ Generate the gap analysis based on the above data.
             ],
             temperature=0.2,  # Balanced for analytical reasoning + structure
             response_format={"type": "json_object"},
-            max_tokens=600
+            max_tokens=600,
+            task="gap_analysis",
+            prompt_id="gap_analysis",
+            prompt_version=1,
         )
 
         response = await self.llm_client.generate_completion(request)

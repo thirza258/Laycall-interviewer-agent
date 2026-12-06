@@ -59,6 +59,7 @@ class HrCandidateAgent:
         response = await self.llm_client.generate_completion(LLMRequest(
             messages=messages, temperature=0.65, max_tokens=1000,
             response_format={"type": "json_object"},
+            task="candidate_simulation", prompt_id="candidate_simulation", prompt_version=1,
         ))
         return parse_and_validate_llm_json(response.content, CandidateReply)
 
@@ -69,6 +70,7 @@ class HrCandidateAgent:
                 {"role": "user", "content": json.dumps({"profile": profile, "transcript": turns})},
             ],
             temperature=0.3, max_tokens=1800, response_format={"type": "json_object"},
+            task="hr_feedback", prompt_id="hr_feedback", prompt_version=1,
         ))
         feedback = parse_and_validate_llm_json(response.content, InterviewerFeedback)
         covered = {skill.casefold() for skill in feedback.covered_skills}

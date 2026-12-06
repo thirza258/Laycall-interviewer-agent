@@ -1,125 +1,254 @@
-import logging
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+"""Resume upload, listing, authorized download and lifecycle."""
+from __future__ import annotations
 
-from app.db.session import get_db
-from app.db.models.resume import Resume
+import logging
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import get_settings
+from app.core.errors import ConflictError
+from app.core.security.audit import record_audit
+from app.core.security.deps import client_meta, require_verified_user
+from app.core.security.permissions import get_interview_for_user, get_resume_for_user
+from app.db.models.identity import User
 from app.db.models.interview import Interview, InterviewStatus
-from app.schemas.resume import ResumeResponse, ResumeUploadResponse
-from app.storage.storage import upload_to_minio, validate_file
-from app.services.resume_parser import extract_resume_text_from_bytes
-from app.services.interview_orchestration import InterviewOrchestrationService
+from app.db.models.resume import Resume
+from app.db.session import get_db
 from app.llm.client import OpenRouterClient, get_openrouter_client
+from app.schemas.resume import ResumeResponse, ResumeUploadResponse
+from app.domains.billing.service import SubscriptionService
+from app.services.interview_orchestration import InterviewOrchestrationService
+from app.services.resume_parser import extract_resume_text_from_bytes
+from app.storage.storage import (
+    create_presigned_download_url,
+    delete_object,
+    file_sha256,
+    max_file_size,
+    upload_to_minio,
+    validate_file,
+    validate_resume_bytes,
+)
 
 logger = logging.getLogger(__name__)
-
 router = APIRouter(prefix="/api/v1/resumes", tags=["resumes"])
 
-@router.post(
-    "",
-    response_model=ResumeUploadResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Upload a resume",
-    description="Upload a PDF or DOCX resume file to MinIO and associate it with an interview."
-)
+
+def _resume_response(resume: Resume, *, include_text: bool = True) -> ResumeResponse:
+    return ResumeResponse(
+        id=resume.id,
+        interview_id=resume.interview_id,
+        file_path=resume.file_path,
+        raw_text=resume.raw_text if include_text else None,
+        filename=resume.filename,
+        content_type=resume.content_type,
+        size_bytes=resume.size_bytes,
+        created_at=resume.created_at,
+    )
+
+
+@router.post("", response_model=ResumeUploadResponse, status_code=status.HTTP_201_CREATED)
 async def upload_resume(
-    file: UploadFile = File(..., description="Resume file (PDF or DOCX)"),
-    interview_id: int = Form(..., description="ID of the interview to associate with"),
+    request: Request,
+    file: UploadFile = File(..., description="Resume file (PDF, DOCX or TXT)"),
+    interview_id: int | None = Form(None, description="Optional interview to associate with"),
     db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_verified_user),
     llm_client: OpenRouterClient = Depends(get_openrouter_client),
 ) -> ResumeUploadResponse:
-    """
-    Upload a resume file to MinIO, extract its text, and create a database record.
-    """
-    result = await db.execute(select(Interview).where(Interview.id == interview_id))
-    interview = result.scalar_one_or_none()
-    
-    if not interview:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Interview with ID {interview_id} not found"
-        )
+    interview: Interview | None = None
+    if interview_id is not None:
+        interview = await get_interview_for_user(db, interview_id, user, request=request)
+        if interview.status in (
+            InterviewStatus.COMPLETED.value,
+            InterviewStatus.EVALUATED.value,
+            InterviewStatus.ARCHIVED.value,
+            InterviewStatus.CANCELLED.value,
+        ):
+            raise ConflictError("This interview is already closed.")
 
-    if interview.status in (InterviewStatus.COMPLETED, InterviewStatus.ARCHIVED):
-        raise HTTPException(status_code=409, detail="This interview is already closed")
-    
     try:
-        validate_file(file.filename, file.size, file.content_type)
+        validate_file(file.filename or "", file.size, file.content_type)
     except HTTPException:
         raise
 
+    limit = max_file_size()
     try:
-        file_content = await file.read()
-    except Exception as e:
-        logger.error(f"Failed to read file {file.filename}: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to process uploaded file"
-        )
-    
-    if not file_content:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file is empty"
-        )
+        content = await file.read(limit + 1)
+    except Exception as exc:
+        logger.error("Failed to read uploaded resume: %s", exc)
+        raise HTTPException(status_code=500, detail="Failed to process uploaded file") from exc
+    if len(content) > limit:
+        raise HTTPException(status_code=413, detail="File too large.")
+    validate_resume_bytes(content, file.filename or "")
 
-    raw_text = extract_resume_text_from_bytes(file_content, file.filename)
+    raw_text = extract_resume_text_from_bytes(content, file.filename or "")
     if not raw_text.strip():
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="No readable text was found in this resume. Upload a PDF with selectable text or a DOCX file.",
+            status_code=422,
+            detail="No readable text was found in this resume. Upload a PDF with selectable text, a DOCX, or a UTF-8 TXT file.",
         )
 
+    await SubscriptionService(db).check_storage(user.id, len(content))
     try:
-        object_name, public_url = upload_to_minio(
-            file_bytes=file_content,
-            filename=file.filename,
+        object_name, _ = upload_to_minio(
+            file_bytes=content,
+            filename=file.filename or "resume",
             interview_id=interview_id,
-            content_type=file.content_type
+            content_type=file.content_type,
+            user_id=user.id,
         )
     except HTTPException:
         raise
-    except Exception as e:
-        logger.error(f"Failed to upload to MinIO: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to upload file to storage"
-        )
-    
-    new_resume = Resume(
-        interview_id=interview_id,
-        file_path=object_name, 
-        raw_text=raw_text
-    )
-    
-    db.add(new_resume)
-    await db.commit()
-    await db.refresh(new_resume)
-    
-    logger.info(
-        f"Resume uploaded: id={new_resume.id}, "
-        f"object={object_name}, size={len(file_content)} bytes, "
-        f"text_length={len(raw_text) if raw_text else 0}"
-    )
+    except Exception as exc:
+        logger.error("Resume upload to object storage failed: %s", exc)
+        raise HTTPException(status_code=503, detail="File storage is unavailable. Please try again.") from exc
 
-    # Trigger question generation pipeline
+    new_resume = Resume(
+        user_id=user.id,
+        interview_id=interview_id,
+        file_path=object_name,
+        raw_text=raw_text,
+        filename=(file.filename or "resume")[:255],
+        content_type=file.content_type,
+        size_bytes=len(content),
+        sha256=file_sha256(content),
+        is_primary=interview_id is None,
+    )
+    db.add(new_resume)
+    try:
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        try:
+            delete_object(object_name)
+        except Exception:
+            logger.warning("Could not roll back orphaned object %s", object_name)
+        raise
+    await db.refresh(new_resume)
+
+    ip, ua = client_meta(request)
+    await record_audit(db, action="resume.uploaded", user_id=user.id, resource_type="resume",
+                       resource_id=new_resume.id, ip_address=ip, user_agent=ua,
+                       meta={"size": len(content), "content_type": file.content_type})
+    await db.commit()
+
+    # Generating questions inline keeps the existing UX; when the queue is
+    # enabled the same operation runs in a worker and the response reports 0
+    # with a job id supplied by the job endpoint.
     question_count = 0
     generation_error: str | None = None
-    try:
-        orchestration = InterviewOrchestrationService(db, llm_client)
-        question_count = await orchestration.generate_questions(interview_id)
-        logger.info(f"Generated {question_count} questions for interview {interview_id}")
-    except Exception as e:
-        logger.error(f"Question generation failed for interview {interview_id}: {e}", exc_info=True)
-        # Don't fail the upload if question generation fails; the first
-        # "next question" request retries the pipeline. Report it so the
-        # frontend does not claim the interview is ready when it is not.
-        generation_error = str(e)
+    if interview is not None:
+        try:
+            orchestration = InterviewOrchestrationService(db, llm_client)
+            question_count = await orchestration.generate_questions(interview_id)  # type: ignore[arg-type]
+        except Exception as exc:
+            logger.error("Question generation failed for interview %s: %s", interview_id, exc, exc_info=True)
+            generation_error = str(exc)
 
     return ResumeUploadResponse(
         message="Resume uploaded successfully",
-        resume=ResumeResponse.model_validate(new_resume),
+        resume=_resume_response(new_resume),
         questions_generated=question_count,
-        generation_error=generation_error
+        generation_error=generation_error,
     )
+
+
+@router.get("", response_model=dict)
+async def list_resumes(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    interview_id: int | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_verified_user),
+):
+    stmt = select(Resume).where(Resume.user_id == user.id)
+    if interview_id is not None:
+        await get_interview_for_user(db, interview_id, user)
+        stmt = stmt.where(Resume.interview_id == interview_id)
+    total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    rows = (await db.execute(
+        stmt.order_by(Resume.created_at.desc()).offset((page - 1) * page_size).limit(page_size)
+    )).scalars().all()
+    return {
+        "items": [_resume_response(row, include_text=False).model_dump() for row in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+@router.get("/{resume_id}", response_model=ResumeResponse)
+async def get_resume(resume_id: int, db: AsyncSession = Depends(get_db),
+                     user: User = Depends(require_verified_user)):
+    resume = await get_resume_for_user(db, resume_id, user)
+    return _resume_response(resume)
+
+
+@router.get("/{resume_id}/download")
+async def download_resume(resume_id: int, db: AsyncSession = Depends(get_db),
+                          user: User = Depends(require_verified_user)):
+    resume = await get_resume_for_user(db, resume_id, user)
+    settings = get_settings()
+    try:
+        url = create_presigned_download_url(resume.file_path)
+    except Exception as exc:
+        logger.error("Could not create a download URL for resume %s: %s", resume_id, exc)
+        raise HTTPException(status_code=503, detail="File storage is unavailable.") from exc
+    await record_audit(db, action="resume.downloaded", user_id=user.id, resource_type="resume",
+                       resource_id=resume.id)
+    await db.commit()
+    return {
+        "url": url,
+        "expires_in": settings.RESUME_PRESIGN_TTL_SECONDS,
+        "filename": resume.filename,
+        "content_type": resume.content_type,
+    }
+
+
+@router.post("/{resume_id}/download-url", include_in_schema=False)
+async def download_resume_compat(resume_id: int, db: AsyncSession = Depends(get_db),
+                                 user: User = Depends(require_verified_user)):
+    return await download_resume(resume_id, db, user)
+
+
+@router.delete("/{resume_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_resume(resume_id: int, db: AsyncSession = Depends(get_db),
+                        user: User = Depends(require_verified_user)):
+    resume = await get_resume_for_user(db, resume_id, user)
+    object_name = resume.file_path
+    await db.delete(resume)
+    await db.commit()
+    other_references = (await db.execute(
+        select(func.count(Resume.id)).where(
+            Resume.file_path == object_name, Resume.id != resume_id
+        )
+    )).scalar_one()
+    if other_references == 0:
+        try:
+            delete_object(object_name)
+        except Exception as exc:
+            # The database record is authoritative; an orphan object is cleaned
+            # by the retention job rather than resurrecting a deleted resume.
+            logger.warning("Could not delete object %s: %s", object_name, exc)
+    await record_audit(db, action="resume.deleted", user_id=user.id, resource_type="resume",
+                       resource_id=resume_id)
+    await db.commit()
+
+
+@router.patch("/{resume_id}", response_model=ResumeResponse)
+async def associate_resume(resume_id: int, interview_id: int = Query(...),
+                           db: AsyncSession = Depends(get_db),
+                           user: User = Depends(require_verified_user)):
+    resume = await get_resume_for_user(db, resume_id, user)
+    interview = await get_interview_for_user(db, interview_id, user)
+    if interview.status in (InterviewStatus.COMPLETED.value, InterviewStatus.ARCHIVED.value):
+        raise ConflictError("This interview is already closed.")
+    resume.interview_id = interview.id
+    await record_audit(db, action="resume.associated", user_id=user.id, resource_type="resume",
+                       resource_id=resume.id, meta={"interview_id": interview.id})
+    await db.commit()
+    await db.refresh(resume)
+    return _resume_response(resume)

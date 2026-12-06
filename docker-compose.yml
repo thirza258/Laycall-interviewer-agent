@@ -16,10 +16,20 @@ services:
       retries: 5
     restart: unless-stopped
 
-  # Reuse the MinIO that the decalove project already runs instead of starting
-  # a second server. The backend joins decalove's compose network and reaches
-  # it by service name; this one-shot job only creates the interviewer bucket
-  # and marks it publicly readable, which the old local minio-init did.
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # Reuse the MinIO that the decalove project already runs. The bucket is
+  # created private: no anonymous download policy is applied.
   minio-init:
     image: minio/mc:latest
     networks:
@@ -33,14 +43,16 @@ services:
       /bin/sh -c "
       mc alias set decalove \"http://$${MINIO_ENDPOINT}\" \"$${MINIO_ACCESS_KEY}\" \"$${MINIO_SECRET_KEY}\";
       mc mb --ignore-existing decalove/\"$${MINIO_BUCKET}\";
-      mc anonymous set download decalove/\"$${MINIO_BUCKET}\";
-      echo 'MinIO bucket ready';
+      mc anonymous set none decalove/\"$${MINIO_BUCKET}\";
+      echo 'MinIO bucket ready (private)';
       "
     restart: "no"
 
   backend:
     build:
       context: ./backend
+    env_file:
+      - .env
     environment:
       APP_ENV: production
       DEBUG: ${DEBUG:-False}
@@ -49,18 +61,14 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-interview_db}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}
-      OPENROUTER_TIMEOUT: ${OPENROUTER_TIMEOUT:-90}
-      OPENROUTER_CONNECT_TIMEOUT: ${OPENROUTER_CONNECT_TIMEOUT:-10}
-      OPENROUTER_MAX_RETRIES: ${OPENROUTER_MAX_RETRIES:-3}
-      QUESTION_GENERATION_TIMEOUT: ${QUESTION_GENERATION_TIMEOUT:-240}
+      COOKIE_SECURE: ${COOKIE_SECURE:-False}
+      REDIS_URL: redis://redis:6379/0
+      JOBS_INLINE: ${JOBS_INLINE:-False}
       MINIO_ENDPOINT: ${MINIO_ENDPOINT:-decalove-minio:9000}
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       MINIO_BUCKET: ${MINIO_BUCKET:-interview}
       MINIO_SECURE: "False"
-      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:4530}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     networks:
@@ -69,8 +77,45 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       minio-init:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./backend
+    entrypoint: ["python", "-m", "app.workers.worker"]
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      DB_USER: ${DB_USER:-interview_user}
+      DB_PASSWORD: ${DB_PASSWORD:-interview_password}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-interview_db}
+      COOKIE_SECURE: ${COOKIE_SECURE:-False}
+      REDIS_URL: redis://redis:6379/0
+      JOBS_INLINE: "False"
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-decalove-minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-interview}
+      MINIO_SECURE: "False"
+    networks:
+      - default
+      - decalove
+    depends_on:
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
@@ -79,11 +124,13 @@ services:
     ports:
       - "${FRONTEND_PORT:-3000}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   postgres_data:
+  redis_data:
 
 networks:
   decalove:

@@ -4,6 +4,7 @@ from datetime import datetime
 class AnswerCreate(BaseModel):
     question_id: int = Field(..., gt=0, description="ID of the question being answered")
     answer: str = Field(..., min_length=1, max_length=5000, description="Candidate's text response")
+    source: str = Field(default="text", pattern="^(text|voice|upload)$")
 
     @field_validator("answer")
     @classmethod

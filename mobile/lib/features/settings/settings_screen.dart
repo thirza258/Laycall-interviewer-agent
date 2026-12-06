@@ -3,9 +3,12 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/app_config.dart';
+import '../../core/network/api_client.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/storage/app_store.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/format.dart';
+import '../../domain/auth_controller.dart';
 import '../../domain/hr_controller.dart';
 import '../../domain/interview_controller.dart';
 import '../../domain/learning_controller.dart';
@@ -18,6 +21,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
+    final auth = context.watch<AuthController>();
     return AppScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
       children: [
@@ -25,6 +29,46 @@ class SettingsScreen extends StatelessWidget {
           eyebrow: 'Settings',
           title: 'Your app, your data.',
           subtitle: 'Control the interface, check the service connection and remove anything stored on this device.',
+        ),
+        const SectionHeader(title: 'Account'),
+        SurfaceCard(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              const IconBadge(icon: Icons.person_outline_rounded, size: 42),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      auth.user?.displayName ?? 'Candidate',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      auth.user?.email ?? 'Signed in',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (auth.user != null && !auth.user!.emailVerified) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Email not verified — sensitive features are locked.',
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: AppTheme.warning),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: auth.busy ? null : auth.signOut,
+                child: const Text('Sign out'),
+              ),
+            ],
+          ),
         ),
         const SectionHeader(title: 'Appearance'),
         SurfaceCard(
@@ -162,6 +206,26 @@ class SettingsScreen extends StatelessWidget {
                 label: Text(
                   settings.checkingHealth ? 'Checking…' : 'Check connection',
                 ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: context.watch<InterviewController>().busy
+                    ? null
+                    : () async {
+                        final success = await context
+                            .read<InterviewController>()
+                            .syncHistory();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              success ? 'Interview history synced.' : 'Could not sync history. Check your connection and try again.',
+                            ),
+                          ),
+                        );
+                      },
+                icon: const Icon(Icons.sync_rounded),
+                label: const Text('Sync interview history'),
               ),
               const SizedBox(height: 8),
               Text(

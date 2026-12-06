@@ -43,7 +43,10 @@ class SpecBuilderAgent:
             ],
             temperature=0.2,
             response_format={"type": "json_object"},
-            max_tokens=600
+            max_tokens=600,
+            task="interview_specification",
+            prompt_id="interview_specification",
+            prompt_version=1,
         )
 
         response = await self.llm_client.generate_completion(request)

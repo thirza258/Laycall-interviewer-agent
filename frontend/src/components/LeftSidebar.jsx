@@ -10,11 +10,12 @@ export default function LeftSidebar({ interviews, activeInterviewId, onSelect, o
         <Logo className="w-8 h-8 rounded-lg shadow-sm flex-shrink-0" idPrefix="nav-logo" />
         <div className="flex flex-col leading-tight">
           <span className="font-bold text-white text-sm tracking-tight">Mock Interview</span>
-          <span className="text-[11px] text-[#818cf8] font-medium">AI Career Prep</span>
+          <span className="text-[11px] text-[#818cf8] font-medium">AI Career Platform</span>
         </div>
       </a>
       <nav aria-label="Main navigation" className="flex flex-col gap-1 px-3 py-4 border-b border-[#2a2a4a]">
         {[
+          ['dashboard', 'Dashboard'], ['history', 'History'], ['coaching', 'Career coach'],
           ['interviews', 'Mock interviews'], ['hr', 'HR interview mode'], ['courses', 'Courses & guides'], ['questions', 'Question bank'],
         ].map(([id, label]) => <a key={id} href={`#/${id}`} aria-current={section === id ? 'page' : undefined}
           aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}

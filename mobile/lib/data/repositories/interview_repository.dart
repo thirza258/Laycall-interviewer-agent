@@ -46,4 +46,6 @@ class InterviewRepository {
 
   Future<InterviewResults> getResults(int interviewId) =>
       _api.getResults(interviewId);
+
+  Future<List<InterviewSummary>> listHistory() => _api.listInterviewHistory();
 }

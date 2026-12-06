@@ -342,6 +342,24 @@ class InterviewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Pulls server-owned history into the local cache after sign-in or while
+  /// reconnecting. Server state stays authoritative.
+  Future<bool> syncHistory() async {
+    if (_busy) return false;
+    _begin('Syncing interview history…');
+    try {
+      final history = await _repository.listHistory();
+      _recent = history;
+      await _store.saveInterviewHistory(_recent);
+      return true;
+    } on ApiException catch (error) {
+      _error = error;
+      return false;
+    } finally {
+      _end();
+    }
+  }
+
   Future<void> clearLocalData() async {
     _draftTimer?.cancel();
     _session = null;

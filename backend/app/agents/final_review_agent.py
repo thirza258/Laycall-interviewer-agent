@@ -33,8 +33,11 @@ Expected JSON structure:
 }"""
 
 class FinalReviewAgent:
-    def __init__(self, llm_client: OpenRouterClient):
+    def __init__(self, llm_client: OpenRouterClient, system_prompt: str | None = None,
+                 prompt_version: int = 1):
         self.llm_client = llm_client
+        self.system_prompt = system_prompt or SYSTEM_PROMPT
+        self.prompt_version = prompt_version
 
     async def generate_assessment(
         self,
@@ -76,13 +79,16 @@ Generate the final assessment based on this complete interview record.
 
         request = LLMRequest(
             messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": self.system_prompt},
                 {"role": "user", "content": user_prompt}
             ],
             temperature=0.2,  # Low temperature for consistent, reliable scoring
             response_format={"type": "json_object"},
             # Three prose lists plus scores; 800 tokens truncates longer reports.
-            max_tokens=2000
+            max_tokens=2000,
+            task="report_generation",
+            prompt_id="report_generation",
+            prompt_version=self.prompt_version,
         )
 
         response = await self.llm_client.generate_completion(request)

@@ -60,8 +60,11 @@ class TestExtractResumeTextFromBytes:
         result = extract_resume_text_from_bytes(b"PK\x03\x04", "resume.docx")
         assert isinstance(result, str)  # Invalid zip, returns ""
 
+    def test_txt_is_decoded(self):
+        assert extract_resume_text_from_bytes("hello".encode(), "resume.txt") == "hello"
+
     def test_unsupported_extension_returns_empty(self):
-        result = extract_resume_text_from_bytes(b"hello", "resume.txt")
+        result = extract_resume_text_from_bytes(b"hello", "resume.exe")
         assert result == ""
 
     def test_no_extension_returns_empty(self):
@@ -70,11 +73,15 @@ class TestExtractResumeTextFromBytes:
 
 
 class TestExtractTextFromFilePath:
-    def test_unsupported_extension_returns_empty(self, tmp_path):
+    def test_text_file_is_read(self, tmp_path):
         f = tmp_path / "test.txt"
         f.write_text("hello")
-        result = extract_text_from_file_path(str(f))
-        assert result == ""
+        assert extract_text_from_file_path(str(f)) == "hello"
+
+    def test_unsupported_extension_returns_empty(self, tmp_path):
+        f = tmp_path / "test.exe"
+        f.write_bytes(b"hello")
+        assert extract_text_from_file_path(str(f)) == ""
 
     def test_nonexistent_file_returns_empty(self):
         result = extract_text_from_file_path("/nonexistent/path/file.pdf")
@@ -114,7 +121,7 @@ class TestExtractFromMinio:
 
         assert not local.exists()
 
-    def test_unsupported_extension_skips_extraction(self, tmp_path):
+    def test_text_resume_extracts_from_minio(self, tmp_path):
         local = tmp_path / "cv.txt"
         local.write_text("plain text resume")
 
@@ -122,7 +129,7 @@ class TestExtractFromMinio:
             "app.services.resume_parser.MinIOClient.download_to_temp",
             return_value=str(local),
         ):
-            assert extract_resume_text_from_minio("resumes/1/cv.txt") == ""
+            assert extract_resume_text_from_minio("resumes/1/cv.txt") == "plain text resume"
 
     def test_cleans_up_when_extraction_raises(self, tmp_path):
         local = _write_docx(tmp_path / "cv.docx", "text")

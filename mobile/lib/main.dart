@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'app.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/app_store.dart';
+import 'core/storage/secure_token_store.dart';
 import 'core/voice/voice_service.dart';
 import 'data/models/course.dart';
 import 'data/repositories/hr_repository.dart';
 import 'data/repositories/interview_repository.dart';
+import 'domain/auth_controller.dart';
 import 'domain/hr_controller.dart';
 import 'domain/interview_controller.dart';
 import 'domain/learning_controller.dart';
@@ -19,7 +23,10 @@ Future<void> main() async {
   try {
     final store = await AppStore.create();
     final catalog = await CourseCatalog.load();
-    final api = ApiClient();
+    final secureTokens = SecureTokenStore();
+    final api = ApiClient(tokenStore: secureTokens);
+    final authController = AuthController(api);
+    unawaited(authController.initialize());
     final interviewRepository = InterviewRepository(api);
     final hrRepository = HrRepository(api);
     final dictation = DeviceDictationService();
@@ -31,6 +38,7 @@ Future<void> main() async {
           Provider<AppStore>.value(value: store),
           Provider<CourseCatalog>.value(value: catalog),
           Provider<ApiClient>.value(value: api),
+          ChangeNotifierProvider<AuthController>.value(value: authController),
           Provider<InterviewRepository>.value(value: interviewRepository),
           Provider<HrRepository>.value(value: hrRepository),
           Provider<DictationService>.value(value: dictation),

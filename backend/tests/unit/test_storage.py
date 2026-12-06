@@ -18,16 +18,19 @@ class TestValidateFile:
     def test_valid_docx_passes(self):
         validate_file("resume.docx", 1024, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
+    def test_txt_is_allowed(self):
+        validate_file("resume.txt", 1024, "text/plain")
+
     def test_invalid_extension_raises(self):
         with pytest.raises(HTTPException) as exc_info:
-            validate_file("resume.txt", 1024, "text/plain")
+            validate_file("resume.exe", 1024, "application/octet-stream")
         assert exc_info.value.status_code == 400
         assert "Invalid file type" in exc_info.value.detail
 
     def test_file_too_large_raises(self):
         with pytest.raises(HTTPException) as exc_info:
             validate_file("resume.pdf", MAX_FILE_SIZE + 1, "application/pdf")
-        assert exc_info.value.status_code == 400
+        assert exc_info.value.status_code == 413
         assert "too large" in exc_info.value.detail
 
     def test_file_size_none_passes(self):
@@ -66,11 +69,12 @@ class TestGenerateObjectName:
 class TestUploadToMinio:
     @patch("app.storage.storage.MinIOClient.upload_fileobj")
     @patch("app.storage.storage.validate_file")
-    def test_upload_returns_object_name_and_url(self, mock_validate, mock_upload, monkeypatch):
-        mock_upload.return_value = "https://minio.example.com/bucket/object.pdf"
+    def test_upload_returns_private_object_name(self, mock_validate, mock_upload):
+        mock_upload.return_value = "ignored-public-url"
+        valid_pdf = b"%PDF-1.4\n%%EOF\n"
 
         object_name, public_url = upload_to_minio(
-            b"fake pdf bytes",
+            valid_pdf,
             "resume.pdf",
             interview_id=1,
             content_type="application/pdf",
@@ -78,7 +82,7 @@ class TestUploadToMinio:
 
         assert "resumes/1/" in object_name
         assert object_name.endswith(".pdf")
-        assert public_url == "https://minio.example.com/bucket/object.pdf"
+        assert public_url == ""
         mock_validate.assert_called_once()
         mock_upload.assert_called_once()
 
@@ -99,7 +103,7 @@ class TestUploadToMinio:
         """When content_type is not provided, it should be guessed from extension."""
         mock_upload.return_value = "https://example.com/b/file.pdf"
 
-        _, _ = upload_to_minio(b"%PDF-1.4\n", "resume.pdf", interview_id=1)
+        _, _ = upload_to_minio(b"%PDF-1.4\n%%EOF\n", "resume.pdf", interview_id=1)
 
         call_kwargs = mock_upload.call_args.kwargs
         assert call_kwargs["content_type"] == "application/pdf"

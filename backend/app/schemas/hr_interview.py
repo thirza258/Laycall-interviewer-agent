@@ -15,6 +15,12 @@ class CandidateProfile(BaseModel):
     level: Literal["junior", "mid", "senior"] = "mid"
     skills: list[Skill] = Field(min_length=1, max_length=12)
     background: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ""
+    experience: list[str] = Field(default_factory=list, max_length=10)
+    projects: list[str] = Field(default_factory=list, max_length=10)
+    communication_style: str | None = Field(default=None, max_length=300)
+    interview_behavior: str | None = Field(default=None, max_length=300)
+    strengths: list[str] = Field(default_factory=list, max_length=10)
+    weaknesses: list[str] = Field(default_factory=list, max_length=10)
 
     @field_validator("skills")
     @classmethod
@@ -28,10 +34,26 @@ class CandidateProfile(BaseModel):
         return unique
 
 
+SCENARIO_TYPES = Literal[
+    "technical_screening", "behavioral", "senior_engineering", "internship",
+    "leadership", "product_business", "difficult_candidate", "general",
+]
+
+
+class HrPersonaRequest(BaseModel):
+    role: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+    level: Literal["junior", "mid", "senior"] = "mid"
+    scenario_type: SCENARIO_TYPES = "technical_screening"
+    skills: list[Skill] = Field(default_factory=list, max_length=12)
+    traits: list[str] = Field(default_factory=list, max_length=8)
+
+
 class HrInterviewCreate(BaseModel):
     # A client may reuse this ID after a lost creation response.
     id: UUID = Field(default_factory=uuid4)
     profile: CandidateProfile
+    scenario_type: SCENARIO_TYPES = "technical_screening"
+    organization_id: str | None = Field(default=None, max_length=36)
 
 
 class HrQuestionCreate(BaseModel):
@@ -66,6 +88,8 @@ class HrInterviewResponse(BaseModel):
 
     id: UUID
     profile: CandidateProfile
+    scenario_type: str = "technical_screening"
+    organization_id: str | None = None
     status: Literal["in_progress", "completed"]
     turns: list[HrTurn]
     feedback: InterviewerFeedback | None = None
