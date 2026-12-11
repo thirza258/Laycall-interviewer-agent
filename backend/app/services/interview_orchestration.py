@@ -126,8 +126,22 @@ class InterviewOrchestrationService:
         await self.spec_service.save_questions(interview_id, questions)
         logger.info(f"Step 5/5: Generated {len(questions)} questions for interview {interview_id}")
 
+        competencies = list(getattr(final_spec, "required_skills", []) or []) + list(
+            getattr(final_spec, "focus_areas", []) or []
+        )
+        competencies += list(interview.target_competencies or [])
+        seen, unique_competencies = set(), []
+        for competency in competencies:
+            if isinstance(competency, str) and competency.strip() and competency.casefold() not in seen:
+                seen.add(competency.casefold())
+                unique_competencies.append(competency.strip())
+
         # Persist questions to the questions table
-        count = await self._save_questions(interview_id, questions)
+        count = await self._save_questions(
+            interview_id, questions,
+            competencies=unique_competencies,
+            user_id=interview.user_id,
+        )
 
         # Update interview status to in_progress
         interview.status = InterviewStatus.IN_PROGRESS
@@ -157,14 +171,19 @@ class InterviewOrchestrationService:
         resume = result.scalar_one_or_none()
         return resume.raw_text if resume else None
 
-    async def _save_questions(self, interview_id: int, questions: list[dict]) -> int:
+    async def _save_questions(self, interview_id: int, questions: list[dict],
+                              *, competencies: list[str] | None = None,
+                              user_id: str | None = None) -> int:
+        competencies = competencies or []
         for i, q in enumerate(questions):
             question = Question(
+                user_id=user_id,
                 interview_id=interview_id,
                 question=q["question"],
                 question_type=q.get("type", "general"),
                 difficulty=q.get("difficulty", "medium"),
                 sequence=i + 1,
+                competency=competencies[i % len(competencies)] if competencies else None,
             )
             self.db.add(question)
 

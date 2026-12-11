@@ -3,7 +3,7 @@ export default function Logo({
   showText = false,
   textClassName = "text-white font-bold text-sm tracking-tight",
   subtitle = null,
-  subtitleClassName = "text-[11px] text-[#818cf8] font-medium",
+  subtitleClassName = "text-[11px] text-[#D4D4D4] font-medium",
   idPrefix = "mmi-logo",
   containerClassName = "",
   ...props
@@ -15,32 +15,32 @@ export default function Logo({
         viewBox="0 0 512 512"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        aria-label="My Mock Interview Logo"
+        aria-label="Laycall logo"
         role="img"
         {...props}
       >
         <defs>
           <linearGradient id={`${idPrefix}-bg`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#4F46E5" />
-            <stop offset="45%" stopColor="#4338CA" />
-            <stop offset="100%" stopColor="#312E81" />
+            <stop offset="0%" stopColor="#4A4A4A" />
+            <stop offset="45%" stopColor="#262626" />
+            <stop offset="100%" stopColor="#141414" />
           </linearGradient>
           <radialGradient id={`${idPrefix}-glow`} cx="25%" cy="20%" r="70%">
-            <stop offset="0%" stopColor="#818CF8" stopOpacity="0.4" />
-            <stop offset="60%" stopColor="#6366F1" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="#4338CA" stopOpacity="0" />
+            <stop offset="0%" stopColor="#D4D4D4" stopOpacity="0.4" />
+            <stop offset="60%" stopColor="#8A8A8A" stopOpacity="0.1" />
+            <stop offset="100%" stopColor="#262626" stopOpacity="0" />
           </radialGradient>
           <linearGradient id={`${idPrefix}-bars`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#6366F1" />
-            <stop offset="50%" stopColor="#4F46E5" />
-            <stop offset="100%" stopColor="#7C3AED" />
+            <stop offset="0%" stopColor="#8A8A8A" />
+            <stop offset="50%" stopColor="#4A4A4A" />
+            <stop offset="100%" stopColor="#4A4A4A" />
           </linearGradient>
           <linearGradient id={`${idPrefix}-sparkle`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#38BDF8" />
-            <stop offset="100%" stopColor="#818CF8" />
+            <stop offset="0%" stopColor="#BDBDBD" />
+            <stop offset="100%" stopColor="#D4D4D4" />
           </linearGradient>
           <filter id={`${idPrefix}-shadow`} x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="10" stdDeviation="16" floodColor="#1E1B4B" floodOpacity="0.38" />
+            <feDropShadow dx="0" dy="10" stdDeviation="16" floodColor="#2a2a2a" floodOpacity="0.38" />
           </filter>
         </defs>
 
@@ -90,13 +90,13 @@ export default function Logo({
              Q 436 88 436 102
              Q 436 88 422 88
              Q 436 88 436 74 Z"
-          fill="#38BDF8"
+          fill="#BDBDBD"
           opacity="0.95"
         />
       </svg>
       {showText && (
         <div className="flex flex-col leading-tight">
-          <span className={textClassName}>Mock Interview</span>
+          <span className={textClassName}>Laycall</span>
           {subtitle && <span className={subtitleClassName}>{subtitle}</span>}
         </div>
       )}

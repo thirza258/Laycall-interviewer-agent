@@ -1,4 +1,6 @@
 import pytest
+
+VALID_PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
 from unittest.mock import patch, AsyncMock
 from fastapi import HTTPException
 
@@ -24,7 +26,7 @@ class TestResumeUploadEndpoint:
 
             response = await test_client.post(
                 "/api/v1/resumes",
-                files={"file": ("resume.pdf", b"%PDF-1.4 mock content", "application/pdf")},
+                files={"file": ("resume.pdf", VALID_PDF, "application/pdf")},
                 data={"interview_id": "99999"},
             )
 
@@ -47,7 +49,7 @@ class TestResumeUploadEndpoint:
 
             response = await test_client.post(
                 "/api/v1/resumes",
-                files={"file": ("resume.pdf", b"%PDF-1.4 mock", "application/pdf")},
+                files={"file": ("resume.pdf", VALID_PDF, "application/pdf")},
                 data={"interview_id": str(interview.id)},
             )
 
@@ -158,7 +160,7 @@ class TestResumeUploadEdgeCases:
 
             response = await test_client.post(
                 "/api/v1/resumes",
-                files={"file": ("resume.pdf", b"%PDF-1.4 content", "application/pdf")},
+                files={"file": ("resume.pdf", VALID_PDF, "application/pdf")},
                 data={"interview_id": str(interview.id)},
             )
 
@@ -182,21 +184,25 @@ class TestResumeUploadEdgeCases:
 
             response = await test_client.post(
                 "/api/v1/resumes",
-                files={"file": ("resume.pdf", b"%PDF-1.4 content", "application/pdf")},
+                files={"file": ("resume.pdf", VALID_PDF, "application/pdf")},
                 data={"interview_id": str(interview.id)},
             )
 
-        assert response.status_code == 500
+        assert response.status_code == 503
 
     @pytest.mark.asyncio
-    async def test_upload_resume_missing_interview_id(self, test_client, db_session):
-        """Uploading without an interview_id should return 422."""
-        response = await test_client.post(
-            "/api/v1/resumes",
-            files={"file": ("resume.pdf", b"content", "application/pdf")},
-        )
+    async def test_upload_resume_missing_interview_id_stores_standalone(self, test_client, db_session):
+        """A resume can be uploaded before an interview exists (Phase 1 resume library)."""
+        with patch("app.api.endpoints.resumes.validate_file"), \
+             patch("app.api.endpoints.resumes.upload_to_minio", return_value=("resumes/u/a.pdf", "")), \
+             patch("app.api.endpoints.resumes.extract_resume_text_from_bytes", return_value="Resume text"):
+            response = await test_client.post(
+                "/api/v1/resumes",
+                files={"file": ("resume.pdf", VALID_PDF, "application/pdf")},
+            )
 
-        assert response.status_code == 422
+        assert response.status_code == 201
+        assert response.json()["resume"]["interview_id"] is None
 
     @pytest.mark.asyncio
     async def test_upload_resume_question_generation_failure(self, test_client, db_session):
@@ -221,7 +227,7 @@ class TestResumeUploadEdgeCases:
 
             response = await test_client.post(
                 "/api/v1/resumes",
-                files={"file": ("resume.pdf", b"%PDF-1.4 mock", "application/pdf")},
+                files={"file": ("resume.pdf", VALID_PDF, "application/pdf")},
                 data={"interview_id": str(interview.id)},
             )
 
@@ -255,7 +261,7 @@ class TestUploadStorageRejection:
              ):
             response = await test_client.post(
                 "/api/v1/resumes",
-                files={"file": ("resume.pdf", b"%PDF-1.4 mock", "application/pdf")},
+                files={"file": ("resume.pdf", VALID_PDF, "application/pdf")},
                 data={"interview_id": str(interview.id)},
             )
 
@@ -266,7 +272,7 @@ class TestUploadStorageRejection:
     async def test_unexpected_storage_failure_becomes_a_500(
         self, test_client, db_session
     ):
-        """Storage being down is the server's fault, not the caller's."""
+        """Storage being down is a temporary server-side failure (503)."""
         interview = Interview()
         db_session.add(interview)
         await db_session.commit()
@@ -279,9 +285,9 @@ class TestUploadStorageRejection:
              ):
             response = await test_client.post(
                 "/api/v1/resumes",
-                files={"file": ("resume.pdf", b"%PDF-1.4 mock", "application/pdf")},
+                files={"file": ("resume.pdf", VALID_PDF, "application/pdf")},
                 data={"interview_id": str(interview.id)},
             )
 
-        assert response.status_code == 500
-        assert response.json()["detail"] == "Failed to upload file to storage"
+        assert response.status_code == 503
+        assert "storage" in response.json()["detail"].lower()

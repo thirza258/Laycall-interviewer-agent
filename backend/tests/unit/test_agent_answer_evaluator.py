@@ -102,4 +102,4 @@ class TestAnswerEvaluationAgent:
         await agent.evaluate("Q", "A")
         call_args = mock_llm_client.generate_completion.call_args[0][0]
         assert call_args.temperature == 0.3
-        assert call_args.max_tokens == 400
+        assert call_args.max_tokens == 600

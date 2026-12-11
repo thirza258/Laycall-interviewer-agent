@@ -1,35 +1,38 @@
 ---
-title: My Mock Interview — AI interview practice from your resume
-description: Prepare with 30 interview courses and 180 practice questions, then try an AI mock interview tailored to your resume and job description.
+title: Laycall — AI interview practice and career platform
+description: Practise resume-aware mock interviews, HR questioning, coding, system design, voice delivery, assessments and career coaching. Every feature is free, with optional bring-your-own OpenRouter access.
 image: https://interview.nevatal.id/og.png
 ---
 
-# My Mock Interview — AI Interview Practice from Your Resume
+# Laycall — AI Interview Practice and Career Platform
 
-My Mock Interview is an intelligent preparation and simulation platform that generates realistic technical and behavioral interviews tailored to your exact resume and target job description.
+Laycall is a free interview and career-development platform. It combines resume-aware mock interviews, HR interviewer practice, coding and system-design labs, voice drills, assessments, coaching and career roadmaps in one account.
 
 ## Core Features
 
-- **Resume & Job Description Analysis**: Upload your PDF/text resume and target role description to generate highly specific questions addressing your actual experience and skill profile.
-- **30 Structured Interview Courses**: Comprehensive tracks covering system design, coding interviews, behavioral frameworks (STAR method), HR screening, and managerial communication.
-- **180+ Practice Questions**: Realistic questions categorized by seniority, domain (Software Engineering, Data Science, Product Management, DevOps), and difficulty.
-- **AI-Powered Answer Scoring**: Detailed real-time feedback evaluating technical accuracy, communication clarity, structure, and relevance.
-- **Comprehensive Evaluation Reports**: End-of-interview report cards detailing strengths, growth opportunities, model responses, and practical tips.
+- **Resume-aware mock interviews**: Questions tailored to your resume and target job description, with adaptive follow-ups, per-answer scoring and a final report.
+- **HR interviewer practice**: Interview fictional AI candidates and receive coaching on question quality, follow-ups and skill coverage.
+- **Coding and system-design labs**: Practise generated technical challenges and architecture reviews with structured feedback.
+- **Voice practice**: Rehearse spoken answers and review pacing, filler words and clarity.
+- **Career coaching and roadmaps**: Turn interview evidence into focused plans, milestones and next actions.
+- **Assessments and performance history**: Review competency evidence over time.
+- **30 structured interview courses**: 90 lessons and 180 guided practice questions.
+- **Bring your own OpenRouter key**: Optional per-account AI access, encrypted at rest. Every platform feature is free for every account.
 
 ## How to Prepare
 
 1. **Explore Courses & Question Banks**: Review curated lessons and practice answering common technical and behavioral prompts.
-2. **Configure Your Interview**: Upload your resume and paste the target job description or requirements.
-3. **Conduct Mock Interview**: Answer AI-proctored questions under realistic interview pacing.
-4. **Review Report Card**: Get actionable scoring breakdowns and suggested improvements for each answer.
+2. **Choose a format**: Mock interview, HR practice, coding, system design, voice or assessment.
+3. **Do the work**: Answer, ask, draw or speak in a realistic practice session.
+4. **Review the evidence**: Use scores, coaching and courses to plan the next improvement.
 
 ```json
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "My Mock Interview",
+  "name": "Laycall",
   "url": "https://interview.nevatal.id/",
-  "description": "An AI mock interview that reads your resume and a job description, asks questions written for that pairing, and scores your answers.",
+  "description": "A free AI interview and career platform with resume-aware mock interviews, HR practice, coding and system design labs, voice coaching, assessments and career roadmaps.",
   "applicationCategory": "EducationalApplication",
   "operatingSystem": "Any (web browser)",
   "isAccessibleForFree": true,

@@ -30,7 +30,10 @@ class JobDescriptionParserAgent:
             ],
             temperature=0.1,  # Deterministic extraction
             response_format={"type": "json_object"},
-            max_tokens=800
+            max_tokens=800,
+            task="job_description_analysis",
+            prompt_id="job_description_analysis",
+            prompt_version=1,
         )
 
         response = await self.llm_client.generate_completion(request)

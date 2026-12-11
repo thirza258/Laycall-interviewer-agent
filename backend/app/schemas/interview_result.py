@@ -37,4 +37,5 @@ class InterviewResultsResponse(BaseModel):
     strengths: list[str] = Field(default=[])
     weaknesses: list[str] = Field(default=[])
     recommendations: list[str] = Field(default=[])
+    competencies: list[dict] = Field(default_factory=list)
     completed_at: Optional[datetime] = None
