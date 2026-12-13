@@ -18,10 +18,17 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/app/');
   window.localStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
+  api.refreshSession.mockResolvedValue({
+    access_token: 'test-token',
+    user: {
+      id: 'u1', email: 'test@example.com', display_name: 'Test User',
+      email_verified: true, profile: { notification_preferences: {}, ai_preferences: {} },
+    },
+  });
   let nextId = 1;
   api.createInterview.mockImplementation(async () => ({ id: nextId++, status: 'pending', created_at: '2026-09-16T12:00:00Z' }));
   api.uploadResume.mockResolvedValue({ questions_generated: 2 });
-  api.getNextQuestion.mockImplementation(async (_id, lastId) => lastId
+  api.getAdaptiveQuestion.mockImplementation(async (_id, lastId) => lastId
     ? { question_id: 12, question: 'Describe a difficult bug.' }
     : { question_id: 11, question: 'Explain async/await.' });
   api.submitAnswer.mockResolvedValue({ id: 21 });
@@ -32,7 +39,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function setupInterview() {
-  fireEvent.change(screen.getByLabelText(/Resume \(PDF or DOCX\)/), {
+  const resumeInput = await screen.findByLabelText(/Resume \(PDF or DOCX\)/);
+  fireEvent.change(resumeInput, {
     target: { files: [new File(['resume'], 'resume.pdf', { type: 'application/pdf' })] },
   });
   fireEvent.change(screen.getByLabelText('Job Description'), {
@@ -82,7 +90,7 @@ describe('interview flow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
     await screen.findByText('Describe a difficult bug.');
-    expect(api.getNextQuestion).toHaveBeenLastCalledWith(1, 11);
+    expect(api.getAdaptiveQuestion).toHaveBeenLastCalledWith(1, 11);
     api.getInterviewResults.mockResolvedValue(complete);
     await answerQuestion('I fixed a race condition in a worker queue.');
     expect(api.submitAnswer).toHaveBeenLastCalledWith(1, 12, 'I fixed a race condition in a worker queue.');
@@ -103,7 +111,7 @@ describe('interview flow', () => {
     expect(screen.getByText('Technical: 8/10')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
     await screen.findByText('Describe a difficult bug.');
-    expect(api.getNextQuestion).toHaveBeenLastCalledWith(1, 11);
+    expect(api.getAdaptiveQuestion).toHaveBeenLastCalledWith(1, 11);
   });
 
   it('does not skip an unanswered question or resubmit an evaluated answer', async () => {
@@ -158,7 +166,8 @@ describe('interview flow', () => {
   it('recovers the report when the question count was unavailable during setup', async () => {
     api.uploadResume.mockResolvedValue({ questions_generated: 0 });
     render(<App />);
-    fireEvent.change(screen.getByLabelText(/Resume \(PDF or DOCX\)/), {
+    const resumeInput = await screen.findByLabelText(/Resume \(PDF or DOCX\)/);
+    fireEvent.change(resumeInput, {
       target: { files: [new File(['resume'], 'resume.pdf')] },
     });
     fireEvent.change(screen.getByLabelText('Job Description'), {
@@ -168,7 +177,7 @@ describe('interview flow', () => {
     await screen.findByText(/preparing the questions did not finish/);
     await firstQuestion();
     await answerQuestion();
-    api.getNextQuestion.mockRejectedValueOnce(Object.assign(
+    api.getAdaptiveQuestion.mockRejectedValueOnce(Object.assign(
       new Error('No more questions available for this interview'), { status: 404 }
     ));
     fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
@@ -181,7 +190,7 @@ describe('interview flow', () => {
   });
 
   it('keeps other question errors available for retry', async () => {
-    api.getNextQuestion.mockRejectedValueOnce(Object.assign(new Error('Interview not found'), { status: 404 }));
+    api.getAdaptiveQuestion.mockRejectedValueOnce(Object.assign(new Error('Interview not found'), { status: 404 }));
     render(<App />);
     await setupInterview();
     fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));

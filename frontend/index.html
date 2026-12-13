@@ -7,14 +7,14 @@
     <meta name="monetag" content="a5692aee6f7c7b3308d722bdad7c1946" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>My Mock Interview — AI interview practice from your resume</title>
+    <title>Laycall — AI interview practice and career platform</title>
     <meta
       name="description"
-      content="Prepare with 30 interview courses and 180 practice questions, then try an AI mock interview tailored to your resume and job description."
+      content="Practise resume-aware mock interviews, HR questioning, coding, system design, voice delivery and career coaching. Every feature is free, with optional bring-your-own OpenRouter access."
     />
     <link rel="canonical" href="https://interview.nevatal.id/" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
-    <meta name="theme-color" content="#4f46e5" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
     <script>
@@ -26,7 +26,7 @@
             navigator.modelContext.registerTool({
               name: 'search_interview_questions',
               title: 'Search Interview Questions',
-              description: 'Search interview questions, courses, and practice materials on My Mock Interview.',
+              description: 'Search interview questions, courses, and practice materials on Laycall.',
               inputSchema: {
                 type: 'object',
                 properties: {
@@ -51,22 +51,22 @@
     </script>
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="My Mock Interview" />
+    <meta property="og:site_name" content="Laycall" />
     <meta property="og:url" content="https://interview.nevatal.id/" />
-    <meta property="og:title" content="My Mock Interview — AI interview practice from your resume" />
+    <meta property="og:title" content="Laycall — AI interview practice and career platform" />
     <meta
       property="og:description"
-      content="Upload your resume and paste a job description. You get questions written for that exact pairing, a score on every answer, and a report at the end."
+      content="One free platform for mock interviews, HR practice, coding and system-design labs, voice drills, evidence-based feedback, coaching and career planning."
     />
     <meta property="og:image" content="https://interview.nevatal.id/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="My Mock Interview — AI interview practice from your resume and a job description." />
+    <meta property="og:image:alt" content="Laycall — interview practice and career development in one free platform." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="My Mock Interview — AI interview practice from your resume" />
+    <meta name="twitter:title" content="Laycall — AI interview practice and career platform" />
     <meta
       name="twitter:description"
-      content="Upload your resume and paste a job description. You get questions written for that exact pairing, a score on every answer, and a report at the end."
+      content="One free platform for mock interviews, HR practice, coding and system-design labs, voice drills, evidence-based feedback, coaching and career planning."
     />
     <meta name="twitter:image" content="https://interview.nevatal.id/og.png" />
 
@@ -74,9 +74,9 @@
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "My Mock Interview",
+        "name": "Laycall",
         "url": "https://interview.nevatal.id/",
-        "description": "An AI mock interview that reads your resume and a job description, asks questions written for that pairing, and scores your answers.",
+        "description": "A free AI interview and career platform with resume-aware mock interviews, HR practice, coding and system design labs, voice coaching, assessments and career roadmaps.",
         "applicationCategory": "EducationalApplication",
         "operatingSystem": "Any (web browser)",
         "browserRequirements": "Requires JavaScript.",
@@ -90,13 +90,13 @@
          where a crawler reads it without executing anything. -->
     <style>
       :root {
-        --ink: #101828;
-        --ink-soft: #475467;
-        --ink-faint: #667085;
-        --line: #e4e7ec;
-        --wash: #f9fafb;
-        --accent: #4f46e5;
-        --accent-deep: #4338ca;
+        --ink: #141414;
+        --ink-soft: #4b4b4b;
+        --ink-faint: #6b6b6b;
+        --line: #e5e5e5;
+        --wash: #f7f7f7;
+        --accent: #1f1f1f;
+        --accent-deep: #000000;
         --measure: 60rem;
         color-scheme: light;
       }
@@ -169,7 +169,7 @@
         height: 2rem;
         border-radius: 7px;
         flex-shrink: 0;
-        box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
       }
       .bar nav {
         display: flex;
@@ -220,13 +220,38 @@
       section > .wrap > h2 { font-size: clamp(1.5rem, 2.6vw, 1.875rem); }
       .lede { max-width: 58ch; margin-top: 0.75rem; color: var(--ink-soft); }
 
-      .course-preview { background: #f8f7ff; }
+      .course-preview { background: #f7f7f7; }
       .course-counts { color: var(--accent); font-size: 0.875rem; font-weight: 600; margin-bottom: 0.875rem; }
       .course-topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem; margin-top: 2rem; }
-      .course-topics li { padding: 1.25rem; background: #fff; border: 1px solid #e4dff7; border-radius: 10px; }
+      .course-topics li { padding: 1.25rem; background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; }
       .course-topics h3 { font-size: 1rem; }
       .course-topics p { font-size: 0.875rem; color: var(--ink-soft); margin-top: 0.5rem; }
       .course-topics a { display: inline-block; margin-top: 0.875rem; font-size: 0.875rem; }
+
+      /* Feature grid */
+      .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+        gap: 1rem;
+        margin-top: 2rem;
+      }
+      .feature-grid li {
+        padding: 1.35rem;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+      }
+      .feature-kicker {
+        display: block;
+        margin-bottom: 0.45rem;
+        color: var(--ink-faint);
+        font-size: 0.75rem;
+        font-weight: 650;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .feature-grid h3 { font-size: 1rem; }
+      .feature-grid p { margin-top: 0.5rem; color: var(--ink-soft); font-size: 0.875rem; }
 
       /* Steps */
       .steps {
@@ -325,23 +350,23 @@
           <svg class="mark-logo" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
               <linearGradient id="hdr-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#4F46E5" />
-                <stop offset="45%" stop-color="#4338CA" />
-                <stop offset="100%" stop-color="#312E81" />
+                <stop offset="0%" stop-color="#4A4A4A" />
+                <stop offset="45%" stop-color="#262626" />
+                <stop offset="100%" stop-color="#141414" />
               </linearGradient>
               <radialGradient id="hdr-glow" cx="25%" cy="20%" r="70%">
-                <stop offset="0%" stop-color="#818CF8" stop-opacity="0.4" />
-                <stop offset="60%" stop-color="#6366F1" stop-opacity="0.1" />
-                <stop offset="100%" stop-color="#4338CA" stop-opacity="0" />
+                <stop offset="0%" stop-color="#BDBDBD" stop-opacity="0.4" />
+                <stop offset="60%" stop-color="#8A8A8A" stop-opacity="0.1" />
+                <stop offset="100%" stop-color="#262626" stop-opacity="0" />
               </radialGradient>
               <linearGradient id="hdr-bars" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#6366F1" />
-                <stop offset="50%" stop-color="#4F46E5" />
-                <stop offset="100%" stop-color="#7C3AED" />
+                <stop offset="0%" stop-color="#8A8A8A" />
+                <stop offset="50%" stop-color="#4A4A4A" />
+                <stop offset="100%" stop-color="#4A4A4A" />
               </linearGradient>
               <linearGradient id="hdr-sparkle" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38BDF8" />
-                <stop offset="100%" stop-color="#818CF8" />
+                <stop offset="0%" stop-color="#D4D4D4" />
+                <stop offset="100%" stop-color="#BDBDBD" />
               </linearGradient>
             </defs>
             <rect width="512" height="512" rx="116" fill="url(#hdr-bg)" />
@@ -356,67 +381,128 @@
               <rect x="309" y="194" width="22" height="112" rx="11" />
             </g>
             <path d="M 398 92 Q 398 128 434 128 Q 398 128 398 164 Q 398 128 362 128 Q 398 128 398 92 Z" fill="url(#hdr-sparkle)" />
-            <path d="M 436 74 Q 436 88 450 88 Q 436 88 436 102 Q 436 88 422 88 Q 436 88 436 74 Z" fill="#38BDF8" opacity="0.95" />
+            <path d="M 436 74 Q 436 88 450 88 Q 436 88 436 102 Q 436 88 422 88 Q 436 88 436 74 Z" fill="#BDBDBD" opacity="0.95" />
           </svg>
-          <span>My Mock Interview</span>
+          <span>Laycall</span>
         </a>
         <nav aria-label="Main navigation">
+          <a class="nav-link" href="#platform">Platform</a>
           <a class="nav-link" href="#how-it-works">How it works</a>
           <a class="nav-link" href="/app/#/courses">Courses</a>
-          <a class="btn" href="/app/">Start practicing</a>
+          <a class="btn" href="/app/">Start free</a>
         </nav>
       </div>
     </header>
 
     <main id="main">
       <div class="hero wrap">
-        <h1>Practice the interview you are actually about to have.</h1>
+        <h1>Practise the interview. Build the career behind it.</h1>
         <p>
-          Upload your resume, paste the job description. You get questions written for
-          that exact pairing — then a score and written feedback on every answer you
-          give.
+          Laycall combines resume-aware mock interviews and HR practice with coding
+          and system-design labs, voice drills, evidence-based feedback, career
+          coaching and a 30-course interview academy.
         </p>
         <div class="cta">
-          <a class="btn btn-lg" href="/app/">Start a practice interview</a>
-          <a href="/app/#/courses">Explore interview courses &rarr;</a>
+          <a class="btn btn-lg" href="/app/">Start practising free</a>
+          <a href="#platform">See everything included &rarr;</a>
         </div>
-        <p class="fineprint">No sign-up. Learn first, or upload a PDF or DOCX resume to practice.</p>
+        <p class="fineprint">
+          Free for everyone. No plans, quotas, card details or email-verification step.
+          Bring your own OpenRouter key when you want to use your own AI account.
+        </p>
       </div>
+
+      <section id="platform">
+        <div class="wrap">
+          <h2>One practice space for the whole journey.</h2>
+          <p class="lede">
+            Prepare for the conversation, then work on the evidence behind it. Every
+            account gets every feature.
+          </p>
+          <ul class="feature-grid">
+            <li>
+              <span class="feature-kicker">Candidate practice</span>
+              <h3>Mock interviews &amp; reports</h3>
+              <p>Questions tailored to your resume and job description, adaptive follow-ups, per-answer scores and a final report.</p>
+            </li>
+            <li>
+              <span class="feature-kicker">Interviewer practice</span>
+              <h3>HR interview room</h3>
+              <p>Interview fictional AI candidates, ask follow-ups and get coaching on your question quality and technique.</p>
+            </li>
+            <li>
+              <span class="feature-kicker">Technical practice</span>
+              <h3>Coding lab</h3>
+              <p>Work through generated challenges in a sandbox and receive structured feedback on correctness and explanation.</p>
+            </li>
+            <li>
+              <span class="feature-kicker">Technical practice</span>
+              <h3>System design studio</h3>
+              <p>Sketch an architecture, explain trade-offs and review strengths, bottlenecks and missing components.</p>
+            </li>
+            <li>
+              <span class="feature-kicker">Communication</span>
+              <h3>Voice practice</h3>
+              <p>Rehearse answers aloud with delivery feedback on pacing, filler words and clarity. Raw audio need not leave the browser.</p>
+            </li>
+            <li>
+              <span class="feature-kicker">Career growth</span>
+              <h3>AI coach &amp; roadmaps</h3>
+              <p>Turn interview evidence into a focused practice plan, with milestones, projects and skill checkpoints.</p>
+            </li>
+            <li>
+              <span class="feature-kicker">Evidence</span>
+              <h3>Assessments &amp; performance</h3>
+              <p>Use reviewed skill assessments, competency profiles and longitudinal history to see what is improving.</p>
+            </li>
+            <li>
+              <span class="feature-kicker">Teams</span>
+              <h3>Organisation workspace</h3>
+              <p>Shared HR templates, question libraries, competency frameworks and analytics for practice teams.</p>
+            </li>
+            <li>
+              <span class="feature-kicker">Learning</span>
+              <h3>30-course academy</h3>
+              <p>90 lessons and 180 guided questions across foundations, behavioural, technical, role and career topics.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
 
       <section id="how-it-works">
         <div class="wrap">
           <h2>How it works</h2>
           <p class="lede">
-            Four steps, all of them in the browser. Nothing to install and no account to
-            create.
+            Create a free account and choose the type of practice you need now. No
+            approval step and no payment setup.
           </p>
           <ol class="steps">
             <li>
-              <h3>Hand it both documents</h3>
+              <h3>Set up a realistic session</h3>
               <p>
-                Your resume as a PDF or DOCX file, and the job description pasted in as
-                text.
+                Add a resume and job description, build a fictional HR candidate, or
+                choose a coding, system-design, voice or assessment exercise.
               </p>
             </li>
             <li>
-              <h3>It reads them</h3>
+              <h3>Do the work</h3>
               <p>
-                Five model calls run in sequence: parse the job, analyze the resume, find
-                the gaps between them, draft an interview plan, write the questions.
+                Answer the interviewer, ask the questions yourself, draw a design or
+                record a spoken response. The platform keeps the context in one place.
               </p>
             </li>
             <li>
-              <h3>You answer in a chat</h3>
+              <h3>Read the evidence</h3>
               <p>
-                Questions arrive one at a time. Type your answer and it is scored on
-                technical substance and on communication, with a written note on each.
+                See scores and written feedback tied to what you actually said, not a
+                generic checklist.
               </p>
             </li>
             <li>
-              <h3>You read the report</h3>
+              <h3>Turn gaps into a plan</h3>
               <p>
-                Once every question is answered you get an overall score, a technical and
-                a communication score, and a list of strengths and recommendations.
+                Use the coach, courses, assessments and roadmaps to work on the next
+                concrete gap before you try again.
               </p>
             </li>
           </ol>
@@ -426,7 +512,7 @@
       <section class="course-preview" id="courses">
         <div class="wrap">
           <p class="course-counts">30 courses &middot; 90 lessons &middot; 180 practice questions</p>
-          <h2>Know what to say. Practice how to say it.</h2>
+          <h2>Know what to say. Practise how to say it.</h2>
           <p class="lede">Short lessons, concrete examples and exercises help you build answers from your own experience. No resume upload needed.</p>
           <ul class="course-topics">
             <li><h3>Build a strong foundation</h3><p>Research a company, introduce yourself, explain your resume and communicate clearly.</p><a href="/app/#/courses/tell-me-about-yourself">Practice your introduction &rarr;</a></li>
@@ -443,58 +529,89 @@
 
       <section>
         <div class="wrap">
-          <h2>What you get, and what to expect</h2>
+          <h2>Free for everyone. Your AI, your choice.</h2>
           <p class="lede">
-            This is a practice tool built by one person. Here is the whole of it, with
-            nothing dressed up.
+            Every practice mode, report, coaching tool and workspace feature is
+            included for every account. There are no plans or quotas.
           </p>
           <div class="cols">
             <div>
-              <h3>What you get</h3>
+              <h3>Included by default</h3>
               <ul class="facts">
                 <li>
-                  <b>Questions from both documents.</b> A mix of technical, behavioral and
-                  system-design questions at mixed difficulty, aimed at the gaps between
-                  your resume and the role.
+                  <b>All practice modes.</b> Mock interviews, HR practice, coding,
+                  system design, voice, assessments, coaching and roadmaps.
                 </li>
                 <li>
-                  <b>A score on every answer.</b> Technical substance and communication,
-                  each out of ten, with feedback in plain sentences.
+                  <b>No email verification detour.</b> Your account works immediately
+                  after registration.
                 </li>
                 <li>
-                  <b>A report at the end.</b> Overall, technical and communication
-                  percentages, plus the strengths and recommendations behind them.
+                  <b>No payment provider.</b> There is no checkout, card or subscription
+                  flow anywhere in the product.
                 </li>
                 <li>
-                  <b>No account, no cost.</b> Open the app, upload, start. There is no
-                  sign-up form and nothing to pay.
+                  <b>Private by account.</b> Interviews, reports, resumes and coaching
+                  are ownership-checked on the server.
                 </li>
               </ul>
             </div>
             <div>
+              <h3>Bring your own OpenRouter key</h3>
+              <ul class="facts">
+                <li>
+                  <b>Optional, never required.</b> If you do not add a key, Laycall uses
+                  its shared free OpenRouter configuration when available.
+                </li>
+                <li>
+                  <b>Encrypted at rest.</b> Your key is stored server-side, never
+                  returned by the API, and used only for your account&apos;s AI requests.
+                </li>
+                <li>
+                  <b>Your provider limits.</b> When you use your own key, your OpenRouter
+                  account&apos;s own rate limits and credits apply.
+                </li>
+                <li>
+                  <b>Change it anytime.</b> Add, replace or remove the key from Settings.
+                  Removing it never deletes your practice history.
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="cols">
+            <div>
               <h3>What to expect</h3>
               <ul class="facts">
                 <li>
-                  <b>Everything is typed.</b> There is no voice and no video — you write
-                  your answers.
+                  <b>Model feedback is practice guidance.</b> It is not a recruiter and
+                  not a hiring decision.
                 </li>
                 <li>
-                  <b>The first question takes a minute or two.</b> Those five model calls
-                  run one after another before the interview can start.
+                  <b>Documents go to a language model.</b> Resume text and the job
+                  description are sent through OpenRouter to write questions and score
+                  answers.
                 </li>
                 <li>
-                  <b>Your documents go to a language model.</b> The resume is stored by the
-                  app, and its text plus the job description are sent to a model through
-                  OpenRouter to write the questions and score your answers.
+                  <b>Learning progress stays in this browser.</b> Course bookmarks,
+                  completed lessons and practice notes are local; account practice data
+                  is tied to your account.
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3>Ready to begin?</h3>
+              <ul class="facts">
+                <li>
+                  <b>Have a role in mind?</b> Bring its job description and your resume
+                  for the most relevant mock interview.
                 </li>
                 <li>
-                  <b>The scores are practice feedback.</b> They come from a language model,
-                  not from a recruiter, and they are not a hiring assessment.
+                  <b>Preparing to interview others?</b> Build a fictional candidate and
+                  practise your question quality.
                 </li>
                 <li>
-                  <b>Learning progress stays in this browser.</b> Course bookmarks, completed
-                  lessons and practice notes are saved locally. The mock interview list
-                  starts empty again when you reload.
+                  <b>Want a quick session?</b> Start with a course lesson, a daily
+                  question or a coding exercise.
                 </li>
               </ul>
             </div>
@@ -504,10 +621,11 @@
 
       <section class="close">
         <div class="wrap">
-          <h2>Have the job description ready?</h2>
-          <p>Then you have everything you need. The first question is a couple of minutes away.</p>
+          <h2>Your next practice session is ready.</h2>
+          <p>Create a free account, choose your format and start with the first question.</p>
           <div class="cta">
-            <a class="btn btn-lg" href="/app/">Start a practice interview</a>
+            <a class="btn btn-lg" href="/app/">Start practising free</a>
+            <a href="/app/#/dashboard">Open the platform &rarr;</a>
           </div>
         </div>
       </section>
@@ -517,20 +635,20 @@
       <div class="wrap">
         <span class="foot-brand">
           <svg class="foot-logo" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <rect width="512" height="512" rx="116" fill="#4F46E5" />
+            <rect width="512" height="512" rx="116" fill="#262626" />
             <path d="M 160 144 h 176 a 48 48 0 0 1 48 48 v 116 a 48 48 0 0 1 -48 48 h -112 l -68 44 c 10 -18 16 -34 16 -44 h -12 a 48 48 0 0 1 -48 -48 v -116 a 48 48 0 0 1 48 -48 z" fill="#FFFFFF" />
-            <g fill="#4F46E5">
+            <g fill="#262626">
               <rect x="165" y="194" width="22" height="112" rx="11" />
               <rect x="201" y="222" width="22" height="56" rx="11" />
               <rect x="237" y="206" width="22" height="88" rx="11" />
               <rect x="273" y="222" width="22" height="56" rx="11" />
               <rect x="309" y="194" width="22" height="112" rx="11" />
             </g>
-            <path d="M 398 92 Q 398 128 434 128 Q 398 128 398 164 Q 398 128 362 128 Q 398 128 398 92 Z" fill="#38BDF8" />
+            <path d="M 398 92 Q 398 128 434 128 Q 398 128 398 164 Q 398 128 362 128 Q 398 128 398 92 Z" fill="#BDBDBD" />
           </svg>
-          <span>My Mock Interview — interview.nevatal.id</span>
+          <span>Laycall — interview.nevatal.id</span>
         </span>
-        <span>Built with FastAPI, React, and an LLM through OpenRouter.</span>
+        <span>Free for everyone · optional OpenRouter key · <a href="/app/#/settings">AI settings</a></span>
       </div>
     </footer>
 <!-- Test -->

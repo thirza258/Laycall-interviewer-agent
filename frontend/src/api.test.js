@@ -55,7 +55,7 @@ describe('uploadResume', () => {
     expect(url).toBe('/api/v1/resumes');
     expect(options.body).toBeInstanceOf(FormData);
     expect(options.body.get('interview_id')).toBe('3');
-    expect(options.headers).toBeUndefined();
+    expect(options.headers['Content-Type']).toBeUndefined();
   });
 });
 
@@ -85,7 +85,7 @@ describe('submitAnswer and evaluateAnswer', () => {
 
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/v1/interviews/5/answers');
-    expect(JSON.parse(options.body)).toEqual({ question_id: 2, answer: 'My answer.' });
+    expect(JSON.parse(options.body)).toEqual({ question_id: 2, answer: 'My answer.', source: 'text' });
   });
 
   it('triggers evaluation for a saved answer', async () => {

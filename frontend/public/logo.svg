@@ -2,29 +2,29 @@
   <defs>
     <!-- Background Gradient -->
     <linearGradient id="mmi-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#4F46E5" />
-      <stop offset="45%" stop-color="#4338CA" />
-      <stop offset="100%" stop-color="#312E81" />
+      <stop offset="0%" stop-color="#4A4A4A" />
+      <stop offset="45%" stop-color="#262626" />
+      <stop offset="100%" stop-color="#141414" />
     </linearGradient>
 
     <!-- Radial Glow Highlight -->
     <radialGradient id="mmi-glow" cx="25%" cy="20%" r="70%">
-      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.4" />
-      <stop offset="60%" stop-color="#6366F1" stop-opacity="0.1" />
-      <stop offset="100%" stop-color="#4338CA" stop-opacity="0" />
+      <stop offset="0%" stop-color="#BDBDBD" stop-opacity="0.4" />
+      <stop offset="60%" stop-color="#8A8A8A" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#262626" stop-opacity="0" />
     </radialGradient>
 
     <!-- M Waveform Bars Gradient -->
     <linearGradient id="mmi-bars" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6366F1" />
-      <stop offset="50%" stop-color="#4F46E5" />
-      <stop offset="100%" stop-color="#7C3AED" />
+      <stop offset="0%" stop-color="#8A8A8A" />
+      <stop offset="50%" stop-color="#4A4A4A" />
+      <stop offset="100%" stop-color="#4A4A4A" />
     </linearGradient>
 
     <!-- Primary AI Sparkle Gradient -->
     <linearGradient id="mmi-sparkle" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38BDF8" />
-      <stop offset="100%" stop-color="#818CF8" />
+      <stop offset="0%" stop-color="#BDBDBD" />
+      <stop offset="100%" stop-color="#BDBDBD" />
     </linearGradient>
 
     <!-- Bubble Shadow -->
@@ -81,5 +81,5 @@
            Q 436 88 436 102
            Q 436 88 422 88
            Q 436 88 436 74 Z"
-        fill="#38BDF8" opacity="0.95" />
+        fill="#BDBDBD" opacity="0.95" />
 </svg>

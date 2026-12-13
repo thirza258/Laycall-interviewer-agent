@@ -11,7 +11,7 @@ class TestSettings:
             # Reload to pick up empty env
             settings = Settings(_env_file=None)
 
-            assert settings.APP_NAME == "My Mock Interview"
+            assert settings.APP_NAME == "Laycall Interviewer"
             assert settings.APP_ENV == "development"
             assert settings.DEBUG is False
             assert settings.DB_USER == "pasal_user"
@@ -20,8 +20,8 @@ class TestSettings:
             assert settings.DB_PORT == "5432"
             assert settings.DB_NAME == "pasal_db"
             assert settings.OPENROUTER_API_KEY == "your_default_api_key"
-            assert settings.OPENROUTER_MODEL == "google/gemma-4-26b-a4b-it"
-            assert settings.MINIO_BUCKET == "wallpapers"
+            assert settings.OPENROUTER_MODEL == "google/gemma-4-26b-a4b-it:free"
+            assert settings.MINIO_BUCKET == "interview"
             assert settings.MINIO_SECURE is True
 
     def test_env_override(self):

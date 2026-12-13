@@ -48,15 +48,14 @@ class TestLifespan:
         engine.dispose = AsyncMock()
         monkeypatch.setattr(main, "engine", engine)
 
-        with patch("app.llm.client.AsyncOpenAI") as sdk:
-            sdk.return_value.close = AsyncMock()
+        with patch("app.llm.client.LLMRouter.close", new_callable=AsyncMock) as close:
             get_openrouter_client()  # build the singleton this run would use
             assert get_openrouter_client.cache_info().currsize == 1
 
             with TestClient(main.app):
                 pass
 
-            sdk.return_value.close.assert_awaited_once()
+            close.assert_awaited_once()
 
         # The singleton is dropped so a restart builds a fresh pool.
         assert get_openrouter_client.cache_info().currsize == 0
@@ -66,11 +65,11 @@ class TestLifespan:
         engine.dispose = AsyncMock()
         monkeypatch.setattr(main, "engine", engine)
 
-        with patch("app.llm.client.AsyncOpenAI") as sdk:
+        with patch("app.llm.client.LLMRouter") as router_cls:
             with TestClient(main.app):
                 pass
 
-            sdk.assert_not_called()
+            router_cls.assert_not_called()
 
     def test_cleanup_continues_after_a_failing_step(self, monkeypatch):
         """A failure closing the database pool used to skip closing the LLM
@@ -79,14 +78,13 @@ class TestLifespan:
         engine.dispose = AsyncMock(side_effect=RuntimeError("pool already closed"))
         monkeypatch.setattr(main, "engine", engine)
 
-        with patch("app.llm.client.AsyncOpenAI") as sdk:
-            sdk.return_value.close = AsyncMock()
+        with patch("app.llm.client.LLMRouter.close", new_callable=AsyncMock) as close:
             get_openrouter_client()
 
             with TestClient(main.app) as client:
                 assert client.get("/health").status_code == 200
 
-            sdk.return_value.close.assert_awaited_once()
+            close.assert_awaited_once()
 
         assert get_openrouter_client.cache_info().currsize == 0
 
@@ -109,14 +107,14 @@ class TestHealthCheck:
         engine.dispose = AsyncMock()
         monkeypatch.setattr(main, "engine", engine)
 
-        with patch("app.llm.client.AsyncOpenAI") as sdk:
-            sdk.return_value.close = AsyncMock(side_effect=RuntimeError("transport gone"))
+        with patch("app.llm.client.LLMRouter.close",
+                   new_callable=AsyncMock, side_effect=RuntimeError("transport gone")) as close:
             get_openrouter_client()
 
             with TestClient(main.app) as client:
                 assert client.get("/health").status_code == 200
 
-            sdk.return_value.close.assert_awaited_once()
+            close.assert_awaited_once()
 
         engine.dispose.assert_awaited_once()
         assert get_openrouter_client.cache_info().currsize == 0

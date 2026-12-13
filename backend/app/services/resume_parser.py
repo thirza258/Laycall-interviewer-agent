@@ -23,12 +23,26 @@ def _docx_text(container):
                         seen_cells.add(cell._tc)
                         yield from _docx_text(cell)
 
+MAX_PDF_PAGES = 200
+MAX_EXTRACTED_CHARS = 300_000
+
+
 def extract_text_from_pdf_bytes(content: bytes) -> str:
-    """Extract text from PDF bytes using PyPDF2."""
+    """Extract text from PDF bytes, bounded against pathological documents."""
     try:
         reader = PdfReader(BytesIO(content))
-        text = "\n".join(page.extract_text() or "" for page in reader.pages)
-        return text.strip()
+        if len(reader.pages) > MAX_PDF_PAGES:
+            logger.warning("Rejected PDF with %s pages", len(reader.pages))
+            return ""
+        chunks: list[str] = []
+        total = 0
+        for page in reader.pages:
+            text = page.extract_text() or ""
+            chunks.append(text)
+            total += len(text)
+            if total >= MAX_EXTRACTED_CHARS:
+                break
+        return "\n".join(chunks)[:MAX_EXTRACTED_CHARS].strip()
     except Exception as e:
         logger.error(f"Failed to extract text from PDF bytes: {e}")
         return ""
@@ -37,10 +51,19 @@ def extract_text_from_docx_bytes(content: bytes) -> str:
     """Extract text from DOCX bytes."""
     try:
         doc = Document(BytesIO(content))
-        text = "\n".join(_docx_text(doc))
+        text = "\n".join(_docx_text(doc))[:MAX_EXTRACTED_CHARS]
         return text.strip()
     except Exception as e:
         logger.error(f"Failed to extract text from DOCX bytes: {e}")
+        return ""
+
+
+def extract_text_from_txt_bytes(content: bytes) -> str:
+    """Decode a UTF-8 text resume, tolerating a BOM."""
+    try:
+        return content.decode("utf-8-sig").strip()
+    except UnicodeDecodeError as e:
+        logger.warning(f"Text resume is not valid UTF-8: {e}")
         return ""
 
 def extract_text_from_file_path(file_path: str) -> str:
@@ -63,6 +86,12 @@ def extract_text_from_file_path(file_path: str) -> str:
         except Exception as e:
             logger.error(f"Failed to extract text from DOCX {file_path}: {e}")
             return ""
+    elif ext == ".txt":
+        try:
+            return Path(file_path).read_text(encoding="utf-8-sig").strip()
+        except Exception as e:
+            logger.error(f"Failed to read text resume {file_path}: {e}")
+            return ""
     return ""
 
 def extract_resume_text_from_minio(object_name: str) -> str:
@@ -76,7 +105,7 @@ def extract_resume_text_from_minio(object_name: str) -> str:
     try:
         temp_path = MinIOClient.download_to_temp(object_name)
         
-        if ext in [".pdf", ".docx"]:
+        if ext in [".pdf", ".docx", ".txt"]:
             return extract_text_from_file_path(temp_path)
         else:
             logger.warning(f"Unsupported extension for extraction: {ext}")
@@ -93,6 +122,8 @@ def extract_resume_text_from_bytes(content: bytes, filename: str) -> str:
         return extract_text_from_pdf_bytes(content)  # ← Uses PyPDF2
     elif ext == ".docx":
         return extract_text_from_docx_bytes(content)
+    elif ext == ".txt":
+        return extract_text_from_txt_bytes(content)
     else:
         logger.warning(f"Unsupported extension for extraction: {ext}")
         return ""

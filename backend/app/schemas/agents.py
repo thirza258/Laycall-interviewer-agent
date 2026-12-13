@@ -52,22 +52,31 @@ class GeneratedQuestions(BaseModel):
     # OpenAI's json_object mode requires a top-level object, so we wrap the array
     questions: list[InterviewQuestion] = Field(..., min_length=1, description="List of generated interview questions")
     
+class EvidenceItem(BaseModel):
+    answer_excerpt: str = Field(..., min_length=1, max_length=1000)
+    assessment: str = Field(..., min_length=1, max_length=1000)
+
+
 class AnswerEvaluation(BaseModel):
     technical_score: int = Field(
-        ..., 
-        ge=0, le=10, 
+        ...,
+        ge=0, le=10,
         description="Score 0-10 for technical accuracy and correctness"
     )
     communication_score: int = Field(
-        ..., 
-        ge=0, le=10, 
+        ...,
+        ge=0, le=10,
         description="Score 0-10 for clarity, structure, and articulation"
     )
     feedback: str = Field(
-        ..., 
+        ...,
         min_length=20,
         description="Constructive, actionable feedback for the candidate"
     )
+    confidence: float | None = Field(None, ge=0.0, le=1.0)
+    evidence: list[EvidenceItem] = Field(default_factory=list)
+    missing_evidence: list[str] = Field(default_factory=list)
+    recommendation: str | None = None
     
 class FinalAssessment(BaseModel):
     overall_score: int = Field(

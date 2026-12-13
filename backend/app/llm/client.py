@@ -1,300 +1,240 @@
-import asyncio
-from functools import lru_cache
-import json
+"""Unified LLM entry point used by agents and application services.
+
+Existing code imports `OpenRouterClient` and `get_openrouter_client`; those
+names remain as compatibility aliases for the provider-independent router.
+"""
+from __future__ import annotations
+
 import logging
-import random
-from typing import Any, Optional
+import time
+import uuid
+from contextvars import ContextVar
+from functools import lru_cache
+from typing import AsyncIterator
 
-import httpx
-from openai import AsyncOpenAI, APIError, APITimeoutError, RateLimitError, APIConnectionError
-from pydantic import ValidationError
-
-from app.core.config import get_settings
-from app.llm.exceptions import (
-    OpenRouterAPIError,
-    OpenRouterEmptyResponseError,
-    OpenRouterRateLimitError,
-    OpenRouterTimeoutError,
-    OpenRouterTruncatedError,
-    OpenRouterValidationError,
+from app.ai.model_registry import (
+    get_model,
+    infer_provider,
+    provider_configured,
+    resolve_model,
 )
+from app.ai.prompts.defaults import BUILTIN_PROMPTS
+from app.ai.providers.base import ProviderConfigurationError
+from app.ai.providers.registry import configured_providers, get_provider
+from app.ai.tracing.tracer import build_trace_record, error_category, record_llm_trace
+from app.core.config import get_settings
+from app.llm.exceptions import OpenRouterAPIError
 from app.llm.models import LLMRequest, LLMResponse, LLMUsage
 
 logger = logging.getLogger(__name__)
-
-# Upstream status codes worth another attempt. Anything else (400 bad request,
-# 401 bad key, 402 out of credits, 403, 404 unknown model) is a configuration
-# problem that retrying only makes slower.
-RETRYABLE_STATUS_CODES = {408, 409, 429, 500, 502, 503, 504, 520, 522, 524}
-
-LLM_FAILURE_MESSAGE = "Failed to get response from LLM"
-RATE_LIMIT_MESSAGE = "Rate limit exceeded. Please wait before trying again."
-
-FREE_OPENROUTER_MODELS = [
-    "openrouter/free",
-    "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "dots-studio/dots-3-note-preview:free",
-    "recursive/flint-v1.0:free",
-    "liquid/lfm-3-1.7b:free",
-    "baidu/ernie-5.5-flash-preview:free",
-    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-    "google/gemma-4-26b-a4b-it:free",
-    "google/gemma-4-31b-it:free",
-]
+_BACKGROUND_TASKS: set = set()
 
 
-def get_shuffled_free_models() -> list[str]:
-    models = list(FREE_OPENROUTER_MODELS)
-    random.shuffle(models)
-    return models
-
-
-def is_credit_exhausted_error(exc_or_status: Any, message: str = "") -> bool:
-    code = None
-    if isinstance(exc_or_status, int):
-        code = exc_or_status
-    else:
-        for attr in ("status_code", "http_status", "code"):
-            val = getattr(exc_or_status, attr, None)
-            if isinstance(val, int):
-                code = val
-                break
-        if code is None and hasattr(exc_or_status, "response"):
-            resp = getattr(exc_or_status, "response", None)
-            code = getattr(resp, "status_code", None)
-
-    msg_str = f"{exc_or_status} {message}".lower()
-    if code == 402:
-        return True
-
-    if "rate limit" in msg_str and not any(k in msg_str for k in ("credit", "payment", "balance")):
-        return False
-
-    credit_keywords = (
-        "402",
-        "credit",
-        "payment required",
-        "run out of credits",
-        "insufficient balance",
-        "insufficient credits",
-        "insufficient_quota",
-        "exceeded your current quota",
-        "out of credit",
-    )
-    return any(kw in msg_str for kw in credit_keywords)
-
-
-def _is_parseable_json(content: str) -> bool:
-    """Whether the content still yields a JSON object despite a truncated finish."""
-    text = content.strip()
-    for candidate in (text, text[text.find("{"): text.rfind("}") + 1]):
-        if not candidate:
+def _provider_models(exclude: set[str]) -> list[tuple[str, str]]:
+    """Default model for each configured provider, in configured priority."""
+    settings = get_settings()
+    pairs: list[tuple[str, str]] = []
+    for provider in settings.AI_PROVIDER_PRIORITY:
+        if provider in exclude or not provider_configured(provider):
             continue
-        try:
-            json.loads(candidate)
-            return True
-        except ValueError:
-            continue
-    return False
+        if provider == "openrouter":
+            pairs.append((provider, settings.OPENROUTER_MODEL))
+        elif provider == "openai":
+            pairs.append((provider, "gpt-4o-mini"))
+        elif provider == "anthropic":
+            pairs.append((provider, "claude-haiku-5-5"))
+        elif provider == "gemini":
+            pairs.append((provider, "gemini-2.5-flash"))
+        elif provider == "ollama":
+            pairs.append((provider, "llama3.1"))
+    return pairs
 
 
-class OpenRouterClient:
-    def __init__(self):
-        settings = get_settings()
-
-        model = settings.OPENROUTER_MODEL
-        if not model or not (model.endswith(":free") or model == "openrouter/free"):
-            model = "openrouter/free"
-        self.default_model = model
-        self.max_retries = max(1, settings.OPENROUTER_MAX_RETRIES)
-
-        self.client = AsyncOpenAI(
-            base_url="https://openrouter.ai/api/v1",
-            api_key=settings.OPENROUTER_API_KEY,
-            # Split timeout: a completion may legitimately take a minute, but a
-            # connection that cannot be established should fail in seconds.
-            timeout=httpx.Timeout(
-                settings.OPENROUTER_TIMEOUT,
-                connect=settings.OPENROUTER_CONNECT_TIMEOUT,
-            ),
-            # The SDK handles backoff for timeouts, dropped connections, 429s
-            # and 5xx responses.
-            max_retries=self.max_retries,
-        )
-
-        self.default_headers = {
-            "HTTP-Referer": "https://interview.nevatal.id",
-            "X-Title": "Interviewer Backend"
-        }
-
-    async def close(self):
-        """Gracefully close the underlying HTTP client to release the connection pool."""
-        if self.client:
-            await self.client.close()
+class LLMRouter:
+    def __init__(self) -> None:
+        self.settings = get_settings()
 
     async def generate_completion(self, request: LLMRequest) -> LLMResponse:
-        """
-        Sends a prompt to OpenRouter via the OpenAI SDK and returns a validated response.
+        from app.ai import settings as ai_settings
+        from app.core.security.context import ai_preference_mode_var, ai_preferred_provider_var
 
-        Transport-level failures (timeouts, dropped connections, 429, 5xx) are
-        retried by the SDK. Responses that arrive as HTTP 200 but carry no usable
-        completion are invisible to the SDK, so they are retried here.
-        """
-        requested_model = request.model or self.default_model
-        if requested_model and (requested_model.endswith(":free") or requested_model == "openrouter/free"):
-            models_to_try = [requested_model] + [m for m in get_shuffled_free_models() if m != requested_model]
-        else:
-            models_to_try = get_shuffled_free_models()
+        if request.model and not ai_settings.is_model_allowed(request.model):
+            raise OpenRouterAPIError(
+                "This model is disabled by the administrator.", 403, request.model
+            )
+        model = resolve_model(
+            request.task,
+            request.model,
+            preference_mode=ai_preference_mode_var.get(),
+            preferred_provider=ai_preferred_provider_var.get(),
+        )
+        explicit = bool(request.model)
+        provider_name = infer_provider(model)
+        trace_id = str(uuid.uuid4())
+        started = time.perf_counter()
 
-        last_error: Optional[Exception] = None
-        for current_model in models_to_try:
-            for attempt in range(1, self.max_retries + 1):
-                try:
-                    response = await self._create_completion(current_model, request)
-                    return self._build_response(response, current_model)
-                except Exception as e:
-                    last_error = e
-                    logger.warning(
-                        f"Model {current_model} failed (attempt {attempt}/{self.max_retries}): {e}"
-                    )
-                    if isinstance(e, OpenRouterEmptyResponseError) and attempt < self.max_retries:
-                        delay = self._backoff_delay(attempt)
-                        await asyncio.sleep(delay)
-                        continue
-                    break  # Try next free model
-
-        raise OpenRouterAPIError(LLM_FAILURE_MESSAGE, 502, str(last_error))
-
-    async def _create_completion(self, model: str, request: LLMRequest) -> Any:
-        """Issue the request and translate SDK exceptions into domain exceptions."""
         try:
-            return await self.client.chat.completions.create(
-                model=model,
+            result = await get_provider(provider_name).generate(
                 messages=request.messages,
+                model=model,
                 temperature=request.temperature,
                 max_tokens=request.max_tokens,
                 response_format=request.response_format,
-                extra_headers=self.default_headers  # Pass OpenRouter-specific headers
             )
+            from app.ai.model_registry import infer_provider as _infer
 
-        except APITimeoutError as e:
-            logger.error(f"OpenRouter request to {model} timed out after retries.")
-            raise OpenRouterTimeoutError(
-                "The LLM request timed out. Please try again."
-            ) from e
-
-        except RateLimitError as e:
-            logger.warning(f"OpenRouter rate limit exceeded for {model}.")
-            raise OpenRouterRateLimitError(RATE_LIMIT_MESSAGE) from e
-
-        except APIConnectionError as e:
-            logger.error(f"Network error during OpenRouter request: {e}")
-            raise OpenRouterAPIError("Network error occurred", 500, str(e)) from e
-
-        except APIError as e:
-            status_code = getattr(e, 'status_code', 500) or 500
-            error_detail = str(e)
-
-            if status_code == 429:
-                raise OpenRouterRateLimitError(RATE_LIMIT_MESSAGE) from e
-
-            logger.error(f"OpenRouter API error: {status_code} - {error_detail}")
-            raise OpenRouterAPIError(LLM_FAILURE_MESSAGE, status_code, error_detail) from e
-
-    def _build_response(self, response: Any, model: str) -> LLMResponse:
-        """Validate the payload and turn it into an LLMResponse."""
-        # OpenRouter can answer HTTP 200 with an inline error instead of a
-        # completion (provider outage, upstream rate limit, moderation).
-        inline_error = getattr(response, "error", None)
-        if inline_error:
-            self._raise_for_inline_error(inline_error, model)
-
-        choices = getattr(response, "choices", None)
-        if not choices:
-            raise OpenRouterEmptyResponseError(
-                f"Response from {model} contained no choices"
+            actual_provider = _infer(result.model) if result.model != model else provider_name
+            self._trace(
+                trace_id=trace_id, provider=actual_provider, model=result.model,
+                request=request, result=result, started=started, status="success",
+                retry_count=getattr(result, "retry_count", 0),
             )
-
-        try:
-            choice = choices[0]
-            usage = getattr(response, "usage", None)
-            content = choice.message.content or getattr(choice.message, "reasoning", "") or ""
-            finish_reason = choice.finish_reason or "unknown"
-
-            llm_response = LLMResponse(
-                content=content,
-                model=getattr(response, "model", None) or model,
-                finish_reason=finish_reason,
+            return LLMResponse(
+                content=result.content,
+                model=result.model,
+                finish_reason=result.finish_reason,
                 usage=LLMUsage(
-                    prompt_tokens=usage.prompt_tokens,
-                    completion_tokens=usage.completion_tokens,
-                    total_tokens=usage.total_tokens
-                ) if usage else None
+                    prompt_tokens=result.prompt_tokens,
+                    completion_tokens=result.completion_tokens,
+                    total_tokens=result.total_tokens,
+                ),
+                provider=actual_provider,
+                trace_id=trace_id,
+                prompt_id=request.prompt_id,
+                prompt_version=request.prompt_version,
             )
+        except Exception as first_error:
+            if (
+                not explicit
+                and self.settings.AI_CROSS_PROVIDER_FALLBACK
+                and not isinstance(first_error, ProviderConfigurationError)
+            ):
+                for fallback_provider, fallback_model in _provider_models({provider_name}):
+                    try:
+                        logger.warning("Provider %s failed (%s); trying %s/%s",
+                                       provider_name, first_error, fallback_provider, fallback_model)
+                        result = await get_provider(fallback_provider).generate(
+                            messages=request.messages, model=fallback_model,
+                            temperature=request.temperature, max_tokens=request.max_tokens,
+                            response_format=request.response_format,
+                        )
+                        self._trace(
+                            trace_id=trace_id, provider=fallback_provider, model=result.model,
+                            request=request, result=result, started=started, status="success",
+                            retry_count=1 + getattr(result, "retry_count", 0),
+                        )
+                        return LLMResponse(
+                            content=result.content, model=result.model,
+                            finish_reason=result.finish_reason,
+                            usage=LLMUsage(
+                                prompt_tokens=result.prompt_tokens,
+                                completion_tokens=result.completion_tokens,
+                                total_tokens=result.total_tokens,
+                            ),
+                            provider=fallback_provider, trace_id=trace_id,
+                            prompt_id=request.prompt_id, prompt_version=request.prompt_version,
+                        )
+                    except Exception as fallback_error:
+                        first_error = fallback_error
+                        continue
 
-        except (IndexError, AttributeError, ValidationError) as e:
-            logger.error(f"Failed to validate OpenRouter response structure: {response}")
-            raise OpenRouterValidationError("Invalid response format from LLM provider.") from e
-
-        # A blank completion is a transient provider hiccup, not a valid answer.
-        if not llm_response.content.strip():
-            raise OpenRouterEmptyResponseError(
-                f"Response from {model} contained empty content "
-                f"(finish_reason={llm_response.finish_reason})"
+            self._trace(
+                trace_id=trace_id, provider=provider_name, model=model,
+                request=request, result=None, started=started, status="failed",
+                error=first_error,
             )
+            if isinstance(first_error, ProviderConfigurationError):
+                raise OpenRouterAPIError(
+                    "No configured LLM provider could serve this request.", 503, str(first_error)
+                ) from first_error
+            if isinstance(first_error, (OpenRouterAPIError,)) or type(first_error).__module__.startswith("app.llm"):
+                raise
+            raise OpenRouterAPIError("LLM provider failed", 502, str(first_error)) from first_error
 
-        # Truncated output silently breaks JSON parsing downstream; name the
-        # cause instead of surfacing it as "invalid JSON". Content that still
-        # parses is kept — hitting the cap on trailing text costs nothing.
-        if llm_response.finish_reason == "length":
-            completion_tokens = (
-                llm_response.usage.completion_tokens if llm_response.usage else "unknown"
-            )
-            if not _is_parseable_json(llm_response.content):
-                raise OpenRouterTruncatedError(
-                    f"The model hit its token limit before finishing "
-                    f"(model={llm_response.model}, completion_tokens={completion_tokens}). "
-                    f"Increase max_tokens for this request."
-                )
-            logger.warning(
-                f"{llm_response.model} hit its token limit but returned parseable "
-                f"content ({completion_tokens} completion tokens)"
-            )
+    async def stream(self, request: LLMRequest) -> AsyncIterator[str]:
+        model = resolve_model(request.task, request.model)
+        provider_name = infer_provider(model)
+        async for chunk in get_provider(provider_name).stream(
+            messages=request.messages,
+            model=model,
+            temperature=request.temperature,
+            max_tokens=request.max_tokens,
+        ):
+            yield chunk
 
-        return llm_response
+    async def health_check(self) -> dict[str, bool]:
+        results: dict[str, bool] = {}
+        for name in configured_providers():
+            try:
+                results[name] = await get_provider(name).health_check()
+            except Exception:
+                results[name] = False
+        return results
 
-    def _raise_for_inline_error(self, inline_error: Any, model: str) -> None:
-        """Translate an HTTP-200 error payload into the matching exception."""
-        if isinstance(inline_error, dict):
-            code = inline_error.get("code")
-            message = inline_error.get("message", str(inline_error))
-        else:
-            code = getattr(inline_error, "code", None)
-            message = getattr(inline_error, "message", str(inline_error))
+    async def close(self) -> None:
+        from app.ai.providers.registry import close_providers
+
+        await close_providers()
+
+    def _trace(self, *, trace_id, provider, model, request, result, started, status, error=None, retry_count=0):
+        prompt_version = request.prompt_version
+        if request.prompt_id and prompt_version is None:
+            definition = BUILTIN_PROMPTS.get(request.prompt_id)
+            prompt_version = definition.version if definition else None
+        record = build_trace_record(
+            trace_id=trace_id,
+            provider=provider,
+            model=model,
+            task_type=request.task,
+            prompt_id=request.prompt_id,
+            prompt_version=prompt_version,
+            input_tokens=result.prompt_tokens if result else 0,
+            output_tokens=result.completion_tokens if result else 0,
+            latency_ms=(time.perf_counter() - started) * 1000,
+            status=status,
+            error_category=error_category(error) if error else None,
+            retry_count=retry_count,
+        )
+        import asyncio
 
         try:
-            status_code = int(code)
-        except (TypeError, ValueError):
-            status_code = 502
+            task = asyncio.get_running_loop().create_task(record_llm_trace(record))
+            _BACKGROUND_TASKS.add(task)
+            task.add_done_callback(_BACKGROUND_TASKS.discard)
+        except RuntimeError:
+            # No loop (CLI use); write synchronously through a fresh loop.
+            import asyncio as _asyncio
 
-        if status_code == 429:
-            logger.warning(f"OpenRouter returned an inline rate limit for {model}: {message}")
-            raise OpenRouterRateLimitError(RATE_LIMIT_MESSAGE)
+            _asyncio.run(record_llm_trace(record))
 
-        if status_code in RETRYABLE_STATUS_CODES:
-            raise OpenRouterEmptyResponseError(
-                f"Upstream error {status_code} from {model}: {message}"
-            )
 
-        logger.error(f"OpenRouter inline error: {status_code} - {message}")
-        raise OpenRouterAPIError(LLM_FAILURE_MESSAGE, status_code, str(message))
+# Compatibility aliases. New code should use LLMRouter / get_llm.
+OpenRouterClient = LLMRouter
 
-    @staticmethod
-    def _backoff_delay(attempt: int) -> float:
-        """Exponential backoff with jitter, capped at 8 seconds."""
-        return min(2 ** (attempt - 1), 8) + random.uniform(0, 0.5)
+_override: ContextVar[LLMRouter | None] = ContextVar("llm_client_override", default=None)
+
+
+def set_llm_override(client: LLMRouter | None):
+    """Inject a client for tests or an isolated worker context."""
+    return _override.set(client)
+
+
+def reset_llm_override(token) -> None:
+    _override.reset(token)
 
 
 @lru_cache(maxsize=1)
-def get_openrouter_client() -> OpenRouterClient:
-    return OpenRouterClient()
+def _cached_client() -> LLMRouter:
+    return LLMRouter()
+
+
+def get_openrouter_client() -> LLMRouter:
+    override = _override.get()
+    if override is not None:
+        return override
+    return _cached_client()
+
+
+get_openrouter_client.cache_info = _cached_client.cache_info  # type: ignore[attr-defined]
+get_openrouter_client.cache_clear = _cached_client.cache_clear  # type: ignore[attr-defined]
+get_llm = get_openrouter_client

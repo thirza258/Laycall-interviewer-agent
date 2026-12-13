@@ -13,3 +13,7 @@ class QuestionResponse(BaseModel):
 
     question_id: int = Field(..., alias="question_id")
     question: str = Field(...)
+    difficulty: str | None = None
+    competency: str | None = None
+    is_follow_up: bool = False
+    rationale: str | None = None

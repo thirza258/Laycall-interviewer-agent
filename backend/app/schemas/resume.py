@@ -44,9 +44,12 @@ class ResumeResponse(BaseModel):
     )
 
     id: int = Field(..., description="Unique resume identifier")
-    interview_id: int = Field(..., description="Associated interview ID")
-    file_path: str = Field(..., description="MinIO object path (e.g., 'resumes/1/abc123.pdf')")
+    interview_id: Optional[int] = Field(None, description="Associated interview ID, if any")
+    file_path: str = Field(..., description="Private object-storage key (never a public URL)")
     raw_text: Optional[str] = Field(None, description="Extracted plain text from the resume")
+    filename: Optional[str] = Field(None, description="Original filename for display only")
+    content_type: Optional[str] = Field(None, description="Validated MIME type")
+    size_bytes: Optional[int] = Field(None, description="Stored file size")
     created_at: datetime = Field(..., description="Timestamp when record was created")
 
 

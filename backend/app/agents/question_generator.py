@@ -37,7 +37,10 @@ class QuestionGeneratorAgent:
             response_format={"type": "json_object"},
             # 10-20 questions with type/difficulty fields overruns a 1500-token
             # budget, which truncates the JSON and fails validation.
-            max_tokens=4000
+            max_tokens=4000,
+            task="question_generation",
+            prompt_id="question_generation",
+            prompt_version=1,
         )
 
         response = await self.llm_client.generate_completion(request)

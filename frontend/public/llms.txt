@@ -1,6 +1,6 @@
-# Mock Interviewer Agent
+# Laycall Interview Agent
 
-> AI-powered mock interview practice, technical assessment, and resume analysis assistant.
+> Free AI interview and career-practice platform with resume-aware mock interviews, HR practice, coding and system-design labs, voice drills, assessments and coaching. Users may optionally connect their own OpenRouter API key.
 
 - Site: https://interview.nevatal.id/
 - Agent card: https://interview.nevatal.id/.well-known/agent-card.json
