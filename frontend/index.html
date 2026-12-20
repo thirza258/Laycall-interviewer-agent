@@ -178,6 +178,17 @@
         font-size: 0.9375rem;
       }
       .bar nav a:not(.btn) { color: var(--ink-soft); }
+      .lang-select {
+        padding: 0.45rem 0.65rem;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        font-size: 0.875rem;
+        cursor: pointer;
+      }
+      .lang-select:hover { border-color: #b8b8b8; }
 
       /* Buttons */
       .btn {
@@ -330,13 +341,14 @@
       @media (max-width: 34rem) {
         .hero { padding: 3.5rem 0 3rem; }
         section { padding: 3rem 0; }
+        .bar nav { gap: 0.75rem; }
         .bar nav a.nav-link { display: none; }
       }
 
       /* Below this the wordmark and the header button start wrapping into each
          other. The hero call to action sits just under the fold anyway. */
       @media (max-width: 24rem) {
-        .bar nav { display: none; }
+        .bar nav a.btn { display: none; }
       }
     </style>
   </head>
@@ -386,27 +398,36 @@
           <span>Laycall</span>
         </a>
         <nav aria-label="Main navigation">
-          <a class="nav-link" href="#platform">Platform</a>
-          <a class="nav-link" href="#how-it-works">How it works</a>
+          <a class="nav-link" href="#platform" data-i18n="features">Platform</a>
+          <a class="nav-link" href="#how-it-works" data-i18n="how_works">How it works</a>
           <a class="nav-link" href="/app/#/courses">Courses</a>
-          <a class="btn" href="/app/">Start free</a>
+          <select id="lang-switcher" class="lang-select" aria-label="Language">
+            <option value="en">English</option>
+            <option value="id">Bahasa Indonesia</option>
+            <option value="es">Español</option>
+            <option value="ja">日本語</option>
+            <option value="zh">中文</option>
+            <option value="ru">Русский</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+          <a class="btn" href="/app/" data-i18n="get started">Start free</a>
         </nav>
       </div>
     </header>
 
     <main id="main">
       <div class="hero wrap">
-        <h1>Practise the interview. Build the career behind it.</h1>
+        <h1 data-i18n="hero_tagline">Practise the interview. Build the career behind it.</h1>
         <p>
           Laycall combines resume-aware mock interviews and HR practice with coding
           and system-design labs, voice drills, evidence-based feedback, career
           coaching and a 30-course interview academy.
         </p>
         <div class="cta">
-          <a class="btn btn-lg" href="/app/">Start practising free</a>
-          <a href="#platform">See everything included &rarr;</a>
+          <a class="btn btn-lg" href="/app/" data-i18n="cta_start">Start practising free</a>
+          <a href="#platform" data-i18n="cta_see_everything">See everything included &rarr;</a>
         </div>
-        <p class="fineprint">
+        <p class="fineprint" data-i18n="value_prop">
           Free for everyone. No plans, quotas, card details or email-verification step.
           Bring your own OpenRouter key when you want to use your own AI account.
         </p>
@@ -414,56 +435,56 @@
 
       <section id="platform">
         <div class="wrap">
-          <h2>One practice space for the whole journey.</h2>
-          <p class="lede">
+          <h2 data-i18n="practice_space">One practice space for the whole journey.</h2>
+          <p class="lede" data-i18n="prepare_label">
             Prepare for the conversation, then work on the evidence behind it. Every
             account gets every feature.
           </p>
           <ul class="feature-grid">
-            <li>
-              <span class="feature-kicker">Candidate practice</span>
+            <li data-i18n-split="candidate_label">
+              <span class="feature-kicker" data-i18n="candidate_practice">Candidate practice</span>
               <h3>Mock interviews &amp; reports</h3>
               <p>Questions tailored to your resume and job description, adaptive follow-ups, per-answer scores and a final report.</p>
             </li>
-            <li>
-              <span class="feature-kicker">Interviewer practice</span>
+            <li data-i18n-split="interviewer_label">
+              <span class="feature-kicker" data-i18n="interviewer_practice">Interviewer practice</span>
               <h3>HR interview room</h3>
               <p>Interview fictional AI candidates, ask follow-ups and get coaching on your question quality and technique.</p>
             </li>
             <li>
-              <span class="feature-kicker">Technical practice</span>
-              <h3>Coding lab</h3>
-              <p>Work through generated challenges in a sandbox and receive structured feedback on correctness and explanation.</p>
+              <span class="feature-kicker" data-i18n="technical_practice">Technical practice</span>
+              <h3 data-i18n="coding_lab">Coding lab</h3>
+              <p data-i18n="coding_lab_label">Work through generated challenges in a sandbox and receive structured feedback on correctness and explanation.</p>
             </li>
             <li>
-              <span class="feature-kicker">Technical practice</span>
-              <h3>System design studio</h3>
-              <p>Sketch an architecture, explain trade-offs and review strengths, bottlenecks and missing components.</p>
+              <span class="feature-kicker" data-i18n="technical_practice">Technical practice</span>
+              <h3 data-i18n="system_design_studio">System design studio</h3>
+              <p data-i18n="system_design_studio_label">Sketch an architecture, explain trade-offs and review strengths, bottlenecks and missing components.</p>
             </li>
             <li>
               <span class="feature-kicker">Communication</span>
-              <h3>Voice practice</h3>
-              <p>Rehearse answers aloud with delivery feedback on pacing, filler words and clarity. Raw audio need not leave the browser.</p>
+              <h3 data-i18n="voice_practice">Voice practice</h3>
+              <p data-i18n="voice_practice_label">Rehearse answers aloud with delivery feedback on pacing, filler words and clarity. Raw audio need not leave the browser.</p>
             </li>
             <li>
               <span class="feature-kicker">Career growth</span>
-              <h3>AI coach &amp; roadmaps</h3>
-              <p>Turn interview evidence into a focused practice plan, with milestones, projects and skill checkpoints.</p>
+              <h3 data-i18n="ai_coach_roadmaps">AI coach &amp; roadmaps</h3>
+              <p data-i18n="ai_coach_roadmaps_label">Turn interview evidence into a focused practice plan, with milestones, projects and skill checkpoints.</p>
             </li>
             <li>
               <span class="feature-kicker">Evidence</span>
-              <h3>Assessments &amp; performance</h3>
-              <p>Use reviewed skill assessments, competency profiles and longitudinal history to see what is improving.</p>
+              <h3 data-i18n="assessments_performance">Assessments &amp; performance</h3>
+              <p data-i18n="assessments_label">Use reviewed skill assessments, competency profiles and longitudinal history to see what is improving.</p>
             </li>
             <li>
-              <span class="feature-kicker">Teams</span>
+              <span class="feature-kicker" data-i18n="organisation_workspace">Teams</span>
               <h3>Organisation workspace</h3>
-              <p>Shared HR templates, question libraries, competency frameworks and analytics for practice teams.</p>
+              <p data-i18n="organisation_label">Shared HR templates, question libraries, competency frameworks and analytics for practice teams.</p>
             </li>
             <li>
               <span class="feature-kicker">Learning</span>
-              <h3>30-course academy</h3>
-              <p>90 lessons and 180 guided questions across foundations, behavioural, technical, role and career topics.</p>
+              <h3 data-i18n="academy_30_course">30-course academy</h3>
+              <p data-i18n="academy_label">90 lessons and 180 guided questions across foundations, behavioural, technical, role and career topics.</p>
             </li>
           </ul>
         </div>
@@ -471,34 +492,34 @@
 
       <section id="how-it-works">
         <div class="wrap">
-          <h2>How it works</h2>
-          <p class="lede">
+          <h2 data-i18n="how_works">How it works</h2>
+          <p class="lede" data-i18n="step1">
             Create a free account and choose the type of practice you need now. No
             approval step and no payment setup.
           </p>
           <ol class="steps">
-            <li>
+            <li data-i18n-split="step2">
               <h3>Set up a realistic session</h3>
               <p>
                 Add a resume and job description, build a fictional HR candidate, or
                 choose a coding, system-design, voice or assessment exercise.
               </p>
             </li>
-            <li>
+            <li data-i18n-split="step3">
               <h3>Do the work</h3>
               <p>
                 Answer the interviewer, ask the questions yourself, draw a design or
                 record a spoken response. The platform keeps the context in one place.
               </p>
             </li>
-            <li>
+            <li data-i18n-split="step4">
               <h3>Read the evidence</h3>
               <p>
                 See scores and written feedback tied to what you actually said, not a
                 generic checklist.
               </p>
             </li>
-            <li>
+            <li data-i18n-split="step5">
               <h3>Turn gaps into a plan</h3>
               <p>
                 Use the coach, courses, assessments and roadmaps to work on the next
@@ -511,33 +532,33 @@
 
       <section class="course-preview" id="courses">
         <div class="wrap">
-          <p class="course-counts">30 courses &middot; 90 lessons &middot; 180 practice questions</p>
-          <h2>Know what to say. Practise how to say it.</h2>
-          <p class="lede">Short lessons, concrete examples and exercises help you build answers from your own experience. No resume upload needed.</p>
+          <p class="course-counts" data-i18n="stats">30 courses &middot; 90 lessons &middot; 180 practice questions</p>
+          <h2 data-i18n="what_to_expect_title">Know what to say. Practise how to say it.</h2>
+          <p class="lede" data-i18n="what_to_expect_desc">Short lessons, concrete examples and exercises help you build answers from your own experience. No resume upload needed.</p>
           <ul class="course-topics">
-            <li><h3>Build a strong foundation</h3><p>Research a company, introduce yourself, explain your resume and communicate clearly.</p><a href="/app/#/courses/tell-me-about-yourself">Practice your introduction &rarr;</a></li>
-            <li><h3>Answer behavioral questions</h3><p>Use STAR stories to discuss teamwork, conflict, feedback, mistakes and leadership.</p><a href="/app/#/courses/star-stories">Build your story bank &rarr;</a></li>
-            <li><h3>Prepare for each round</h3><p>Navigate recruiter calls, hiring-manager interviews, panels, cases and follow-ups.</p><a href="/app/#/courses/recruiter-screen">Prepare for a recruiter call &rarr;</a></li>
-            <li><h3>Show your technical thinking</h3><p>Practice coding, system design, APIs, databases, testing and debugging discussions.</p><a href="/app/#/courses/coding-problem-solving">Work through a coding interview &rarr;</a></li>
-            <li><h3>Focus on your role</h3><p>Explore frontend, data, product, design, customer, sales and operations interviews.</p><a href="/app/#/courses/product-project">Explore product interviews &rarr;</a></li>
-            <li><h3>Take your next career step</h3><p>Prepare for first jobs, career changes, management interviews and offer conversations.</p><a href="/app/#/courses/first-job-internships">Prepare for your first job &rarr;</a></li>
+            <li><h3 data-i18n="build_foundation">Build a strong foundation</h3><p data-i18n="build_foundation_desc">Research a company, introduce yourself, explain your resume and communicate clearly.</p><a href="/app/#/courses/tell-me-about-yourself" data-i18n="practice_introduction">Practice your introduction &rarr;</a></li>
+            <li><h3 data-i18n="behavioral_questions">Answer behavioral questions</h3><p data-i18n="behavioral_desc">Use STAR stories to discuss teamwork, conflict, feedback, mistakes and leadership.</p><a href="/app/#/courses/star-stories" data-i18n="build_story_bank">Build your story bank &rarr;</a></li>
+            <li><h3 data-i18n="prepare_each_round">Prepare for each round</h3><p data-i18n="prepare_desc">Navigate recruiter calls, hiring-manager interviews, panels, cases and follow-ups.</p><a href="/app/#/courses/recruiter-screen" data-i18n="prepare_recruiter_call">Prepare for a recruiter call &rarr;</a></li>
+            <li><h3 data-i18n="technical_thinking">Show your technical thinking</h3><p data-i18n="technical_desc">Practice coding, system design, APIs, databases, testing and debugging discussions.</p><a href="/app/#/courses/coding-problem-solving" data-i18n="coding_interview">Work through a coding interview &rarr;</a></li>
+            <li><h3 data-i18n="role_focus">Focus on your role</h3><p data-i18n="role_desc">Explore frontend, data, product, design, customer, sales and operations interviews.</p><a href="/app/#/courses/product-project" data-i18n="product_interviews">Explore product interviews &rarr;</a></li>
+            <li><h3 data-i18n="career_step">Take your next career step</h3><p data-i18n="career_desc">Prepare for first jobs, career changes, management interviews and offer conversations.</p><a href="/app/#/courses/first-job-internships" data-i18n="first_job">Prepare for your first job &rarr;</a></li>
           </ul>
-          <div class="cta"><a class="btn" href="/app/#/courses">Browse all 30 courses</a><a href="/app/#/questions">Explore the question bank &rarr;</a></div>
-          <p class="lede fineprint">Save courses, track completed lessons and write practice answers. Your learning progress and notes stay in this browser.</p>
+          <div class="cta"><a class="btn" href="/app/#/courses" data-i18n="browse_all_courses">Browse all 30 courses</a><a href="/app/#/questions" data-i18n="explore_question_bank">Explore the question bank &rarr;</a></div>
+          <p class="lede fineprint" data-i18n="save_track">Save courses, track completed lessons and write practice answers. Your learning progress and notes stay in this browser.</p>
         </div>
       </section>
 
       <section>
         <div class="wrap">
-          <h2>Free for everyone. Your AI, your choice.</h2>
-          <p class="lede">
+          <h2 data-i18n="free_for_everyone">Free for everyone. Your AI, your choice.</h2>
+          <p class="lede" data-i18n="included_default">
             Every practice mode, report, coaching tool and workspace feature is
             included for every account. There are no plans or quotas.
           </p>
           <div class="cols">
             <div>
               <h3>Included by default</h3>
-              <ul class="facts">
+              <ul class="facts" data-i18n-list="included_bullets">
                 <li>
                   <b>All practice modes.</b> Mock interviews, HR practice, coding,
                   system design, voice, assessments, coaching and roadmaps.
@@ -557,21 +578,21 @@
               </ul>
             </div>
             <div>
-              <h3>Bring your own OpenRouter key</h3>
+              <h3 data-i18n="bring_your_key">Bring your own OpenRouter key</h3>
               <ul class="facts">
-                <li>
+                <li data-i18n-lead="key_desc">
                   <b>Optional, never required.</b> If you do not add a key, Laycall uses
                   its shared free OpenRouter configuration when available.
                 </li>
-                <li>
+                <li data-i18n-lead="key_encrypted">
                   <b>Encrypted at rest.</b> Your key is stored server-side, never
                   returned by the API, and used only for your account&apos;s AI requests.
                 </li>
-                <li>
+                <li data-i18n-lead="key_limits">
                   <b>Your provider limits.</b> When you use your own key, your OpenRouter
                   account&apos;s own rate limits and credits apply.
                 </li>
-                <li>
+                <li data-i18n-lead="change_key">
                   <b>Change it anytime.</b> Add, replace or remove the key from Settings.
                   Removing it never deletes your practice history.
                 </li>
@@ -599,17 +620,17 @@
               </ul>
             </div>
             <div>
-              <h3>Ready to begin?</h3>
+              <h3 data-i18n="ready_to_begin">Ready to begin?</h3>
               <ul class="facts">
-                <li>
+                <li data-i18n-lead="have_role">
                   <b>Have a role in mind?</b> Bring its job description and your resume
                   for the most relevant mock interview.
                 </li>
-                <li>
+                <li data-i18n-lead="prepare_others">
                   <b>Preparing to interview others?</b> Build a fictional candidate and
                   practise your question quality.
                 </li>
-                <li>
+                <li data-i18n-lead="quick_session">
                   <b>Want a quick session?</b> Start with a course lesson, a daily
                   question or a coding exercise.
                 </li>
@@ -621,11 +642,11 @@
 
       <section class="close">
         <div class="wrap">
-          <h2>Your next practice session is ready.</h2>
-          <p>Create a free account, choose your format and start with the first question.</p>
+          <h2 data-i18n="next_session">Your next practice session is ready.</h2>
+          <p data-i18n="create_free_account">Create a free account, choose your format and start with the first question.</p>
           <div class="cta">
-            <a class="btn btn-lg" href="/app/">Start practising free</a>
-            <a href="/app/#/dashboard">Open the platform &rarr;</a>
+            <a class="btn btn-lg" href="/app/" data-i18n="cta_practising_free">Start practising free</a>
+            <a href="/app/#/dashboard" data-i18n="cta_open_platform">Open the platform &rarr;</a>
           </div>
         </div>
       </section>
@@ -663,5 +684,6 @@
         (adsbygoogle = window.adsbygoogle || []).push({});
       } catch (e) {}
     </script>
+    <script type="module" src="/src/i18n/landing.js"></script>
 </body>
 </html>
